@@ -1,0 +1,214 @@
+name: Deploy portal
+run-name: ${{ inputs.coordination_id || format('Manual {0} deployment', inputs.environment) }}
+
+permissions: {}
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Deployment target, independent of the source branch
+        required: true
+        type: choice
+        options: [staging, production]
+        default: staging
+      source_ref:
+        description: Branch, tag or SHA; blank uses main / release/stable
+        type: string
+        default: ""
+      requested_ref:
+        description: Original source label when the coordinator supplies a resolved SHA
+        type: string
+        default: ""
+      version:
+        description: Explicit semantic release version (optional)
+        type: string
+        default: ""
+      coordination_id:
+        description: Coordinator run correlation (optional for direct deployment)
+        type: string
+        default: ""
+
+concurrency:
+  group: portal-deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      version: ${{ steps.source.outputs.version }}
+      branch: ${{ steps.source.outputs.branch }}
+      build_script: ${{ steps.source.outputs.build_script }}
+      environment: ${{ steps.source.outputs.environment }}
+      package_manager: ${{ steps.source.outputs.package_manager }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.source_ref || (inputs.environment == 'production' && 'release/stable' || 'main') }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - name: Freeze source and select target configuration
+        id: source
+        env:
+          TARGET: ${{ inputs.environment }}
+          SOURCE_REF: ${{ inputs.requested_ref || inputs.source_ref }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          const targets = {
+            staging: { branch: 'main', build_script: 'build:staging', environment: 'deploy-cf-staging' },
+            production: { branch: 'release/stable', build_script: 'build', environment: 'deploy-cf-production' },
+          };
+          const target = targets[process.env.TARGET];
+          assert.ok(target, 'Invalid deployment target');
+          const tag = /^v?((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$/;
+          const version = process.env.RELEASE_VERSION || tag.exec(process.env.SOURCE_REF)?.[1] || '';
+          assert.ok(!version || tag.test(version), 'Invalid release version');
+          const package_manager = existsSync('pnpm-lock.yaml') ? 'pnpm' : 'npm';
+          assert.ok(existsSync(package_manager === 'pnpm' ? 'pnpm-lock.yaml' : 'package-lock.json'), 'Source needs its frozen dependency lockfile');
+          const config = JSON.parse(readFileSync('wrangler.json', 'utf8'));
+          assert.equal(config.name, 'medrunner-portal-client', 'Source must use the existing portal Pages project');
+          const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          assert.match(sha, /^[a-f0-9]{40}$/);
+          for (const [key, value] of Object.entries({ sha, version, package_manager, ...target })) {
+            appendFileSync(process.env.GITHUB_OUTPUT, key + '=' + value + '\n');
+          }
+          NODE
+
+  deploy:
+    needs: prepare
+    uses: medrunner-services/ci/.github/workflows/wf-deploy-cloudflare-pages.yml@v1
+    permissions:
+      contents: read
+      packages: read
+    # Required for repository/environment credentials to reach the reusable workflow.
+    secrets: inherit
+    with:
+      build-script: ${{ needs.prepare.outputs.build_script }}
+      environment-name: ${{ needs.prepare.outputs.environment }}
+      branch: ${{ needs.prepare.outputs.branch }}
+      production-branch: release/stable
+      source-ref: ${{ needs.prepare.outputs.sha }}
+      version: ${{ needs.prepare.outputs.version }}
+      include-commit-metadata: true
+      package-manager: ${{ needs.prepare.outputs.package_manager }}
+      private-packages: false
+      public-env-map: >-
+        {
+          "VITE_API_URL": "API_URL",
+          "VITE_CALLBACK_URL": "CALLBACK_URL",
+          "VITE_DISCORD_CLIENT_ID": "DISCORD_CLIENT_ID",
+          "VITE_DISCORD_SERVER_ID": "DISCORD_SERVER_ID",
+          "VITE_ENABLE_APM": "ENABLE_APM",
+          "VITE_APM_SERVER_URL": "APM_SERVER_URL",
+          "VITE_POSTHOG_TOKEN": "POSTHOG_TOKEN"
+        }
+      required-public-env: '["VITE_API_URL","VITE_CALLBACK_URL","VITE_DISCORD_CLIENT_ID","VITE_DISCORD_SERVER_ID"]'
+
+  report:
+    needs: [prepare, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment == 'production' && 'deploy-cf-production' || 'deploy-cf-staging' }}
+    permissions: {}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.x
+          package-manager-cache: false
+      - name: Notify Medrunner API
+        if: needs.deploy.result == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          API_URL: ${{ vars.API_URL }}
+          AUTOMATION_DEPLOY: ${{ secrets.AUTOMATION_DEPLOY }}
+          AUTOMATION_DEPLOY_PROD: ${{ secrets.AUTOMATION_DEPLOY_PROD }}
+          AUTOMATION_DEPLOY_DEV: ${{ secrets.AUTOMATION_DEPLOY_DEV }}
+          IS_PRODUCTION: ${{ inputs.environment == 'production' }}
+          VERSION: ${{ needs.deploy.outputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          async function notify() {
+            const credential = process.env.AUTOMATION_DEPLOY || (
+              process.env.IS_PRODUCTION === 'true'
+                ? process.env.AUTOMATION_DEPLOY_PROD
+                : process.env.AUTOMATION_DEPLOY_DEV
+            );
+            if (!credential) {
+              console.log('::warning::API notification skipped: AUTOMATION_DEPLOY is not configured');
+              return;
+            }
+
+            const url = new URL('/automation/deploy', process.env.API_URL);
+            if (url.protocol !== 'https:') throw new Error('Notification API must use HTTPS');
+            url.search = new URLSearchParams({
+              secret: credential,
+              client: '1',
+              version: process.env.VERSION,
+            }).toString();
+
+            // The API currently authenticates by query string. Never log the URL, body, or transport exception.
+            let response;
+            try {
+              response = await fetch(url, {
+                method: 'POST',
+                redirect: 'manual',
+                signal: AbortSignal.timeout(10000),
+              });
+            } catch {
+              throw new Error('API notification request failed');
+            }
+
+            if (!response.ok) throw new Error('API notification failed (HTTP ' + response.status + ')');
+          }
+
+          await notify();
+          NODE
+      - name: Write deployment outcome
+        if: always()
+        env:
+          DEPLOY_STATUS: ${{ needs.deploy.result }}
+          DEPLOY_SHA: ${{ needs.prepare.outputs.sha }}
+          DEPLOY_VERSION: ${{ needs.deploy.outputs.version }}
+          TARGET: ${{ inputs.environment }}
+          REQUESTED_REF: ${{ inputs.requested_ref || inputs.source_ref || (inputs.environment == 'production' && 'release/stable' || 'main') }}
+          DEPLOYMENT_URL: ${{ needs.deploy.outputs.deployment-url }}
+          ALIAS_URL: ${{ needs.deploy.outputs.alias-url }}
+          COORDINATION_ID: ${{ inputs.coordination_id }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
+          const e = process.env;
+          const report = {
+            schema: 'portal-deployment/v1', environment: e.TARGET, requested_ref: e.REQUESTED_REF,
+            sha: e.DEPLOY_SHA, version: e.DEPLOY_VERSION, status: e.DEPLOY_STATUS,
+            deployment_url: e.DEPLOYMENT_URL, alias_url: e.ALIAS_URL,
+            coordination_id: e.COORDINATION_ID, run_id: e.GITHUB_RUN_ID, run_attempt: e.GITHUB_RUN_ATTEMPT,
+          };
+          mkdirSync('artifacts', { recursive: true });
+          writeFileSync('artifacts/deployment-report.json', JSON.stringify(report, null, 2) + '\n');
+          appendFileSync(e.GITHUB_STEP_SUMMARY, 'Portal deployment: ' + report.status + '\n\nSource: `' + report.sha + '`\n');
+          NODE
+      - name: Retain deployment outcome
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: portal-deployment
+          path: artifacts/deployment-report.json
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
