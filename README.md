@@ -17,6 +17,24 @@ pnpm run dev
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md) to learn how to contribute to the project and the process for submitting pull requests to us.
 
+## CI runners
+
+```mermaid
+flowchart LR
+    Manual[Manual runner input] --> Selection[Selected runner]
+    Automatic[Push or PR] --> Default[RUNNER_DEFAULT or medrunner-runners]
+    Default --> Selection
+    Selection --> Validation[Validation]
+    Selection --> Delivery[Push-only release and delivery]
+```
+
+The `runner` input offers `medrunner-runners` and `ubuntu-latest`, defaulting to `medrunner-runners`.
+Push and PR runs use the repository variable `RUNNER_DEFAULT` when set, falling back to `medrunner-runners`.
+Set that variable to either supported label; an explicit manual choice takes precedence.
+Manual runs perform validation only.
+
+The selected runner also applies to Pages delivery and API notifications on existing push events.
+
 ## Planning Changes (OpenSpec)
 
 Non-trivial changes are planned with [OpenSpec](https://github.com/Fission-AI/OpenSpec) before

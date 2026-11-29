@@ -1,6 +1,15 @@
 name: Portal CI and delivery
 
 on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner pool (override to ubuntu-latest if self-hosted is unavailable)"
+        type: choice
+        options:
+          - medrunner-runners
+          - ubuntu-latest
+        default: medrunner-runners
   push:
     branches: [main, release/stable, release/rc, 'release/*.x', ci]
   pull_request:
@@ -14,16 +23,18 @@ concurrency:
 
 jobs:
   validate:
-    if: ${{ github.event_name == 'pull_request' }}
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
     uses: medrunner-services/ci/.github/workflows/wf-test-node.yml@v1
     permissions:
       contents: read
       packages: read
     with:
+      runs-on: &runner ${{ inputs.runner || vars.RUNNER_DEFAULT || 'medrunner-runners' }}
+      runs-on-self-hosted: &self-hosted ${{ (inputs.runner || vars.RUNNER_DEFAULT || 'medrunner-runners') != 'ubuntu-latest' }}
       package-manager: pnpm
       private-packages: false
       lint-script: check
-      build-script: ${{ github.base_ref == 'release/stable' && 'build' || 'build:staging' }}
+      build-script: ${{ (github.base_ref || github.ref_name) == 'release/stable' && 'build' || 'build:staging' }}
       run-prettier: false
 
   release:
@@ -36,6 +47,8 @@ jobs:
       issues: write
       pull-requests: write
     with:
+      runs-on: *runner
+      runs-on-self-hosted: *self-hosted
       environment-name: release
       release-ref-name: release/stable
       default-branch: main
@@ -47,13 +60,15 @@ jobs:
   deploy:
     needs: release
     if: ${{ github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'release/stable') }}
-    uses: medrunner-services/ci/.github/workflows/wf-deploy-cloudflare-pages.yml@v1
+    uses: medrunner-services/ci/.github/workflows/wf-deploy-cloudflare-pages.yml@1d7b77f14c6bdb463f1a27694ee1415824abfcb3 # Pages runner selection
     permissions:
       contents: read
       packages: read
     # Required for repository/environment credentials to reach the reusable workflow.
     secrets: inherit
     with:
+      runs-on: *runner
+      runs-on-self-hosted: *self-hosted
       build-script: ${{ github.ref_name == 'release/stable' && 'build' || 'build:staging' }}
       environment-name: ${{ github.ref_name == 'release/stable' && 'deploy-cf-production' || 'deploy-cf-staging' }}
       branch: ${{ github.ref_name }}
@@ -78,7 +93,7 @@ jobs:
   notify:
     needs: deploy
     if: ${{ github.event_name == 'push' }}
-    runs-on: ubuntu-latest
+    runs-on: *runner
     environment: ${{ github.ref_name == 'release/stable' && 'deploy-cf-production' || 'deploy-cf-staging' }}
     permissions: {}
     steps:
