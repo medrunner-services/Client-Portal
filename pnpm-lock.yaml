@@ -4984,10 +4984,6 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
-  fdir@6.5.0(picomatch@4.0.7):
-    optionalDependencies:
-      picomatch: 4.0.7
-
   fetch-cookie@2.2.0:
     dependencies:
       set-cookie-parser: 2.7.2
