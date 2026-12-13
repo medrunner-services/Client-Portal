@@ -16,7 +16,7 @@ const emit = defineEmits<{
     updateFilter: [status: HistoryFilterStatus[]];
 }>();
 
-const selectedStatus = defineModel<HistoryFilterStatus[]>({ default: [] });
+const selectedStatus = defineModel<HistoryFilterStatus[]>({ default: () => [] });
 
 onMounted(() => {
     if (props.currentStatus)
