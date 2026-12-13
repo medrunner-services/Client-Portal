@@ -145,30 +145,36 @@ function isStepCompleted(step: number): boolean {
 function getCurrentStepContents(): string {
     switch (currentFormPart.value) {
         case 1:
-            return `_The client's situation is:_  **${inputSituation.value || "Unknown"}**\n
-            _Client death:_  **${
-                inputDeathHours.value || inputDeathMinutes.value
-                    ? `<t:${Math.round(Date.now() / 1000) + (inputDeathHours.value ?? 0) * 3600 + (inputDeathMinutes.value ?? 0) * 60}:R>`
-                    : "Unknown"
-            }**\n
-            _Is the client injured:_  **${inputInjury.value || "Unknown"}**\n
-            _Does the client have CrimeStat?_  **${inputCrimestat.value || "Unknown"}**${
-                inputCrimestatDetails.value ? `\n\n${inputCrimestatDetails.value}` : ""
-            }`;
+            return [
+                `_The client's situation is:_  **${inputSituation.value || "Unknown"}**`,
+                `_Client death:_  **${
+                    inputDeathHours.value || inputDeathMinutes.value
+                        ? `<t:${Math.round(Date.now() / 1000) + (inputDeathHours.value ?? 0) * 3600 + (inputDeathMinutes.value ?? 0) * 60}:R>`
+                        : "Unknown"
+                }**`,
+                `_Is the client injured:_  **${inputInjury.value || "Unknown"}**`,
+                `_Does the client have CrimeStat?_  **${inputCrimestat.value || "Unknown"}**${
+                    inputCrimestatDetails.value ? `\n\n${inputCrimestatDetails.value}` : ""
+                }`,
+            ].join("\n\n");
         case 2:
-            return `_The client type of location is:_  **${getInputLocationString()}**\n
-            _The client exact location is:_  **${inputExactLocation.value || "Unknown"}**\n
-            _Client ship:_  **${inputShip.value || "Unknown"}**`;
+            return [
+                `_The client type of location is:_  **${getInputLocationString()}**`,
+                `_The client exact location is:_  **${inputExactLocation.value || "Unknown"}**`,
+                `_Client ship:_  **${inputShip.value || "Unknown"}**`,
+            ].join("\n\n");
         case 3:
-            return `_Has the client sent an IG beacon?_  **${inputBeacon.value === true ? "Yes" : inputBeacon.value === false ? "No" : "Unknown"}**${
-                inputBeaconPlayer.value ? `\n\nName: ${inputBeaconPlayer.value}` : ""
-            }\n${inputBeaconDistance.value ? `Distance: ${inputBeaconDistance.value}` : ""}\n
-            _Is the client in a team?_  **${inputParty.value === true ? "Yes" : inputParty.value === false ? "No" : "Unknown"}**${
-                inputParty.value === true && inputPartyDetails.value ? `\n\n${inputPartyDetails.value.filter(str => str !== "").join(", ")}` : ""
-            }\n
-            _Are there enemies nearby?_  **${inputEnemies.value === true ? "Yes" : inputEnemies.value === false ? "No" : "Unknown"}**${
-                inputEnemiesDetails.value ? `\n\n${inputEnemiesDetails.value}` : ""
-            }`;
+            return [
+                `_Has the client sent an IG beacon?_  **${inputBeacon.value === true ? "Yes" : inputBeacon.value === false ? "No" : "Unknown"}**${
+                    inputBeaconPlayer.value ? `\n\nName: ${inputBeaconPlayer.value}` : ""
+                }${inputBeaconDistance.value ? `\nDistance: ${inputBeaconDistance.value}` : ""}`,
+                `_Is the client in a team?_  **${inputParty.value === true ? "Yes" : inputParty.value === false ? "No" : "Unknown"}**${
+                    inputParty.value === true && inputPartyDetails.value ? `\n\n${inputPartyDetails.value.filter(str => str !== "").join(", ")}` : ""
+                }`,
+                `_Are there enemies nearby?_  **${inputEnemies.value === true ? "Yes" : inputEnemies.value === false ? "No" : "Unknown"}**${
+                    inputEnemiesDetails.value ? `\n\n${inputEnemiesDetails.value}` : ""
+                }`,
+            ].join("\n\n");
         case 4:
             return `_Remarks:_${inputRemarks.value ? `\n>${inputRemarks.value.replace(lineReturnRegex, "\n")}` : "  <em>None provided</em>"}`;
     }

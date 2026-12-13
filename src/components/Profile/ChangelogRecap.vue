@@ -26,9 +26,8 @@ const appVersion = __APP_VERSION__;
                         {{ t("user_newFeaturesTitle") }}
                     </p>
                     <ul class="mt-2 flex list-inside list-disc flex-col gap-1">
-                        <li>Added the ability to rate an emergency threw a link.</li>
-                        <li>Added a setting to choose the 12h or 24h time format and override their language preference.</li>
-                        <li>Added the ability to delete chat messages.</li>
+                        <li>Added step-by-step emergency details and pop-out chat.</li>
+                        <li>Added new location types and language options.</li>
                     </ul>
                 </div>
 
@@ -37,8 +36,8 @@ const appVersion = __APP_VERSION__;
                         {{ t("user_improvementsTitle") }}
                     </p>
                     <ul class="mt-2 flex list-inside list-disc flex-col gap-1">
-                        <li>Improved errors when loading the app.</li>
-                        <li>Improved "Emergency rule" modal texte to take into account the status of the users settings.</li>
+                        <li>Improved history filters, charts and mobile layouts.</li>
+                        <li>Added copyable error IDs to make reporting problems easier.</li>
                     </ul>
                 </div>
 
@@ -47,7 +46,8 @@ const appVersion = __APP_VERSION__;
                         {{ t("user_bugFixesTitle") }}
                     </p>
                     <ul class="mt-2 flex list-inside list-disc flex-col gap-1">
-                        <li>Fixed a bug that allowed users to edit their previous message even when the chat input was not empty.</li>
+                        <li>Fixed emergency availability, location validation and sign-in issues.</li>
+                        <li>Fixed chat formatting, including detail messages forwarded to Discord.</li>
                     </ul>
                 </div>
             </div>
