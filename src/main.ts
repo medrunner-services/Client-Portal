@@ -8,6 +8,7 @@ import { i18n } from "@/i18n";
 
 import { useUserStore } from "@/stores/userStore.ts";
 import { configureFrontendDiagnostics, installDiagnosticHandling, showBootstrapFailure } from "@/utils/errorDiagnostics";
+import { isSessionRejected } from "@/utils/functions/sessionFunctions.ts";
 import { initializeApp } from "@/utils/initializeApp";
 import { initializeApi, initializeWebsocket } from "@/utils/medrunnerClient";
 import App from "./App.vue";
@@ -63,10 +64,13 @@ await (async () => {
             await initializeWebsocket();
         }
         catch (error) {
-            const { presentFailure, runtimeFailure } = await import("@/utils/errorDiagnostics");
-            const failure = presentFailure(error, i18n.global.t("error_generic"));
-            if (failure && typeof failure !== "string")
-                runtimeFailure.value = failure;
+            // A rejected session is resolved quietly by initializeApp; only report other failures.
+            if (!isSessionRejected(error)) {
+                const { presentFailure, runtimeFailure } = await import("@/utils/errorDiagnostics");
+                const failure = presentFailure(error, i18n.global.t("error_generic"));
+                if (failure && typeof failure !== "string")
+                    runtimeFailure.value = failure;
+            }
         }
     }
 
