@@ -1,6 +1,7 @@
 name: Portal CI and delivery
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, release/stable, release/rc, 'release/*.x', ci]
   pull_request:
@@ -29,8 +30,8 @@ jobs:
       additional-check-script: ${{ github.base_ref != 'release/stable' && 'build' || '' }}
 
   release:
-    if: ${{ github.event_name == 'push' }}
-    uses: medrunner-services/ci/.github/workflows/wf-release-semantic.yml@v1
+    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'release/stable') }}
+    uses: medrunner-services/ci/.github/workflows/wf-release-semantic.yml@5436dfffe615a541b69a3962b4e9186fdb778cb7 # gh bootstrap, retry recovery, best-effort backpropagation
     secrets:
       PR_AUTOMATION_PAT: ${{ secrets.PR_AUTOMATION_PAT }}
     permissions:
