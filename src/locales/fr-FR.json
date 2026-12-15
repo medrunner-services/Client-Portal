@@ -86,6 +86,7 @@
     "formDetailed_helpShip": "Quel est le modèle du vaisseau que vous avez utilisé pour arriver à votre position ?",
     "formDetailed_placeholderShip": "Votre modèle de vaisseau...",
     "formDetailed_injuryTier": "Niveau {number}",
+    "formDetailed_locationDetails": "Emplacement",
     "formDetailed_players": "Joueurs",
     "formDetailed_remarks": "Remarques",
     "formDetailed_placeholderRemarks": "Si vous avez des remarques supplémentaires, écrivez-les ici...",
@@ -93,6 +94,10 @@
     "button_ignore": "Ignorer",
     "formDetailed_ignoreDetailsModalTitle": "Ne pas envoyer d'informations supplémentaires ?",
     "formDetailed_ignoreDetailsModalSubTitle": "Êtes-vous sûr de ne pas vouloir envoyer plus de détails ? Ces informations sont très utiles pour l'équipe de secours.",
+    "formDetailed_skippedDetails": "Vous avez choisi de ne pas fournir de détails supplémentaires sur l'urgence.",
+    "formDetailed_completedDetails": "Des détails supplémentaires sur l’urgence ont été envoyés.",
+    "formDetailed_restartDetails": "Fournir les détails",
+    "formDetailed_retryLoading": "Réessayer le chargement",
     "formDetailed_infoSpeakEnglish": "N'oubliez pas d'écrire en anglais, car nos secouristes ne parlent pas forcément d'autres langues.",
     "formDetailed_infoCardTitle": "Urgence reçue",
     "formDetailed_infoCardDescription": "Votre urgence a été reçue, une équipe de Medrunner vous sera assignée sous peu. Pendant que vous patientez, veuillez remplir ce formulaire pour permettre à l'équipe de mieux comprendre la situation.",
@@ -415,5 +420,11 @@
     "profile_shortDateSettingHelper": "Utilisez le format de date le plus court avec un chiffre pour les jours et les mois et deux chiffres pour les années (J/M/AA).",
     "404_somethingMissing": "Il manque quelque chose.",
     "404_helperText": "Désolé, nous ne trouvons pas cette page. Vous trouverez beaucoup de choses à explorer sur la page d'accueil.",
-    "404_backToHomepage": "Retour à la page d'accueil"
+    "404_backToHomepage": "Retour à la page d'accueil",
+    "diagnostics_requestId": "ID de requête",
+    "diagnostics_frontendId": "ID de diagnostic du frontend",
+    "diagnostics_copy": "Copier l’ID",
+    "diagnostics_copied": "Copié",
+    "diagnostics_copyFailed": "Copie impossible. Sélectionnez et copiez l’ID.",
+    "diagnostics_dismiss": "Fermer l’erreur"
 }

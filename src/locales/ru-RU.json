@@ -86,6 +86,7 @@
     "formDetailed_helpShip": "Какой корабль вы использовали, чтобы добраться до своей позиции?",
     "formDetailed_placeholderShip": "Модель вашего корабля...",
     "formDetailed_injuryTier": "Уровень травмы {number}",
+    "formDetailed_locationDetails": "Местоположение",
     "formDetailed_players": "Игроки",
     "formDetailed_remarks": "Замечания",
     "formDetailed_placeholderRemarks": "Если у вас есть дополнительные замечания, напишите их здесь...",
@@ -93,6 +94,10 @@
     "button_ignore": "Игнор.",
     "formDetailed_ignoreDetailsModalTitle": "Пропустить отправку дополнительной информации?",
     "formDetailed_ignoreDetailsModalSubTitle": "Вы уверены, что не хотите отправить больше подробностей? Эта информация очень важна для спасателей.",
+    "formDetailed_skippedDetails": "Вы решили не предоставлять дополнительные сведения о чрезвычайной ситуации.",
+    "formDetailed_completedDetails": "Дополнительные сведения о чрезвычайной ситуации отправлены.",
+    "formDetailed_restartDetails": "Предоставить сведения",
+    "formDetailed_retryLoading": "Повторить загрузку",
     "formDetailed_infoSpeakEnglish": "Пожалуйста, не забывайте писать на английском языке, так как наши сотрудники могут не знать других языков.",
     "formDetailed_infoCardTitle": "Получено чрезвычайное сообщение",
     "formDetailed_infoCardDescription": "Ваш вызов принят в обработку; команда Medrunner будет направлена к вам в ближайшее время. Пожалуйста, заполните эту анкету пока вы ждете, чтобы у команды было лучше понимание о вашей ситуации.",
@@ -415,5 +420,11 @@
     "profile_shortDateSettingHelper": "Use the shortest date format with one digit for days and months and two digits for years (D/M/YY).",
     "404_somethingMissing": "Чего-то не хватает.",
     "404_helperText": "К сожалению, мы не можем найти эту страницу. На главной странице вас ждёт гораздо больше интересного.",
-    "404_backToHomepage": "Вернуться на главную страницу"
+    "404_backToHomepage": "Вернуться на главную страницу",
+    "diagnostics_requestId": "ID запроса",
+    "diagnostics_frontendId": "ID диагностики интерфейса",
+    "diagnostics_copy": "Копировать ID",
+    "diagnostics_copied": "Скопировано",
+    "diagnostics_copyFailed": "Не удалось скопировать. Выделите и скопируйте ID.",
+    "diagnostics_dismiss": "Закрыть ошибку"
 }

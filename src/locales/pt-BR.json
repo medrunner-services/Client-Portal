@@ -86,6 +86,7 @@
     "formDetailed_helpShip": "Qual é o modelo da nave que você usou para chegar à sua posição?",
     "formDetailed_placeholderShip": "O modelo da sua nave...",
     "formDetailed_injuryTier": "Nível {number}",
+    "formDetailed_locationDetails": "Localização",
     "formDetailed_players": "Jogadores",
     "formDetailed_remarks": "Observações",
     "formDetailed_placeholderRemarks": "Se você tiver quaisquer observações adicionais, escreva-as aqui...",
@@ -93,6 +94,10 @@
     "button_ignore": "Ignorar",
     "formDetailed_ignoreDetailsModalTitle": "Ignorar o envio de informações adicionais?",
     "formDetailed_ignoreDetailsModalSubTitle": "Tem certeza de que não deseja enviar mais detalhes? Esta informação é muito útil para a equipe de resgate.",
+    "formDetailed_skippedDetails": "Você optou por não fornecer detalhes adicionais da emergência.",
+    "formDetailed_completedDetails": "Detalhes adicionais da emergência foram enviados.",
+    "formDetailed_restartDetails": "Fornecer detalhes",
+    "formDetailed_retryLoading": "Tentar carregar novamente",
     "formDetailed_infoSpeakEnglish": "Lembre-se de escrever em inglês, pois nossos respondentes podem não falar outros idiomas.",
     "formDetailed_infoCardTitle": "Emergência recebida",
     "formDetailed_infoCardDescription": "Sua emergência foi recebida; uma equipe Medica será designada para você em breve. Enquanto espera, preencha este formulário para a equipe entender melhor sua situação.",
@@ -415,5 +420,11 @@
     "profile_shortDateSettingHelper": "Utilizar o formato de data mais curto, com um dígito para dias e meses, e dois dígitos para anos (D/M/AA).",
     "404_somethingMissing": "Algo está faltando.",
     "404_helperText": "Desculpe, não conseguimos encontrar essa página. Você encontrará muito para explorar na página inicial.",
-    "404_backToHomepage": "Voltar para a página inicial"
+    "404_backToHomepage": "Voltar para a página inicial",
+    "diagnostics_requestId": "ID da solicitação",
+    "diagnostics_frontendId": "ID de diagnóstico do frontend",
+    "diagnostics_copy": "Copiar ID",
+    "diagnostics_copied": "Copiado",
+    "diagnostics_copyFailed": "Não foi possível copiar. Selecione e copie o ID.",
+    "diagnostics_dismiss": "Fechar erro"
 }

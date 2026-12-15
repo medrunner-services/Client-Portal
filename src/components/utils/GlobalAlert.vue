@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import DOMPurify from "dompurify";
 import { ref, watchEffect } from "vue";
+import { AlertColors } from "@/@types/types.ts";
 
+import DiagnosticReferenceButton from "@/components/utils/DiagnosticReferenceButton.vue";
 import { useAlertStore } from "@/stores/alertStore";
-import { AlertColors } from "@/types";
 
 const alertStore = useAlertStore();
 
@@ -19,7 +21,11 @@ watchEffect(() => {
 
 <template>
     <div
-        class="fixed left-1/2 top-6 z-50 w-full -translate-x-1/2 transform rounded-lg dark:bg-gray-900 md:w-fit"
+        class="
+            fixed top-6 left-1/2 z-50 w-full -translate-x-1/2 transform rounded-lg
+            md:w-fit
+            dark:bg-gray-900
+        "
         :class="{
             'bg-red-50 text-red-800 dark:text-red-400': alertStore.color === AlertColors.RED,
             'bg-green-50 text-green-800 dark:text-green-400': alertStore.color === AlertColors.GREEN,
@@ -30,7 +36,7 @@ watchEffect(() => {
         <div class="flex items-center p-4">
             <svg
                 v-if="alertStore.icon === 'info'"
-                class="h-4 w-4 flex-shrink-0"
+                class="size-4 shrink-0"
                 aria-hidden="true"
                 xmlns="http://www.w3.org/2000/svg"
                 fill="currentColor"
@@ -40,11 +46,20 @@ watchEffect(() => {
                     d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5ZM9.5 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3ZM12 15H8a1 1 0 0 1 0-2h1v-3H8a1 1 0 0 1 0-2h2a1 1 0 0 1 1 1v4h1a1 1 0 0 1 0 2Z"
                 />
             </svg>
-            <p class="mx-3 font-medium" v-html="alertStore.message" />
+            <p v-if="typeof alertStore.message === 'string'" class="mx-3 font-medium" v-html="alertStore.message" />
+            <span v-else class="mx-3 inline-flex items-center font-medium">
+                <span v-html="DOMPurify.sanitize(alertStore.message.message)" />
+                <DiagnosticReferenceButton v-if="alertStore.message.diagnostic" :diagnostic="alertStore.message.diagnostic" />
+            </span>
             <button
                 v-if="alertStore.isCloseable"
                 type="button"
-                class="-mx-1.5 -my-1.5 ml-auto inline-flex h-8 w-8 items-center justify-center rounded-lg p-1.5 focus:ring-2 dark:bg-gray-900 dark:hover:bg-gray-700"
+                class="
+                    -m-1.5 ml-auto inline-flex size-8 items-center justify-center rounded-lg p-1.5
+                    focus:ring-2
+                    dark:bg-gray-900
+                    dark:hover:bg-gray-700
+                "
                 :class="{
                     'bg-red-50 text-red-500 hover:bg-red-200 focus:ring-red-400 dark:text-red-400': alertStore.color === AlertColors.RED,
                     'bg-green-50 text-green-500 hover:bg-green-200 focus:ring-green-400 dark:text-green-400': alertStore.color === AlertColors.GREEN,
@@ -54,7 +69,7 @@ watchEffect(() => {
                 }"
                 @click="alertStore.closeAlert()"
             >
-                <svg class="h-3 w-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
+                <svg class="size-3" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 14 14">
                     <path
                         stroke="currentColor"
                         stroke-linecap="round"
@@ -76,7 +91,7 @@ watchEffect(() => {
                 'bg-yellow-900': alertStore.color === AlertColors.YELLOW,
             }"
             :style="{ animationDuration: `${alertStore.speed / 1000}s` }"
-        ></div>
+        />
     </div>
 </template>
 

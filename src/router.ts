@@ -1,24 +1,24 @@
-import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
+import type { RouteLocationNormalized } from "vue-router";
+import { createRouter, createWebHistory } from "vue-router";
+import { AlertColors, WSState } from "@/@types/types.ts";
 
 import { i18n } from "@/i18n.ts";
 import { useAlertStore } from "@/stores/alertStore.ts";
 import { useLogicStore } from "@/stores/logicStore.ts";
 import { useUserStore } from "@/stores/userStore";
-import { AlertColors, WSState } from "@/types.ts";
-import { usePostHog } from "@/usePostHog";
-
-const { posthog } = usePostHog();
+import { errorPresentation } from "@/utils/functions/stringFunctions";
 
 import DashboardView from "./views/DashboardView.vue";
 
-async function isUserComplete(to: RouteLocationNormalized, requiresWS: boolean = false): Promise<string | boolean> {
+function isUserComplete(to: RouteLocationNormalized, requiresWS: boolean = false): string | boolean {
     const { t } = i18n.global;
     const userStore = useUserStore();
     const logicStore = useLogicStore();
     const alertStore = useAlertStore();
 
     if (!userStore.isAuthenticated) {
-        if (to.fullPath.substring(1)) return `/login?redirect=${encodeURIComponent(to.fullPath)}`;
+        if (to.fullPath.substring(1))
+            return `/login?redirect=${encodeURIComponent(to.fullPath)}`;
         else return "/login";
     }
 
@@ -27,14 +27,14 @@ async function isUserComplete(to: RouteLocationNormalized, requiresWS: boolean =
     }
 
     if (requiresWS && logicStore.currentWSState !== WSState.HEALTHY) {
-        alertStore.newAlert(AlertColors.RED, t("error_wsDisconnectedPageAccessError"), false, "warning", 5000);
+        alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "transport" }, t("error_wsDisconnectedPageAccessError")), false, "warning", 5000);
         return false;
     }
 
     return true;
 }
 
-async function isUserNotAuthenticated(): Promise<string | boolean> {
+function isUserNotAuthenticated(): string | boolean {
     const userStore = useUserStore();
 
     if (userStore.isAuthenticated) {
@@ -44,26 +44,27 @@ async function isUserNotAuthenticated(): Promise<string | boolean> {
     return true;
 }
 
-async function isUserAuthenticated(to: RouteLocationNormalized, requiresWS: boolean = false): Promise<string | boolean> {
+function isUserAuthenticated(to: RouteLocationNormalized, requiresWS: boolean = false): string | boolean {
     const { t } = i18n.global;
     const userStore = useUserStore();
     const logicStore = useLogicStore();
     const alertStore = useAlertStore();
 
     if (!userStore.isAuthenticated) {
-        if (to.fullPath.substring(1)) return `/login?redirect=${encodeURIComponent(to.fullPath)}`;
+        if (to.fullPath.substring(1))
+            return `/login?redirect=${encodeURIComponent(to.fullPath)}`;
         else return "/login";
     }
 
     if (requiresWS && logicStore.currentWSState !== WSState.HEALTHY) {
-        alertStore.newAlert(AlertColors.RED, t("error_wsDisconnectedPageAccessError"), false, "warning", 5000);
+        alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "transport" }, t("error_wsDisconnectedPageAccessError")), false, "warning", 5000);
         return false;
     }
 
     return true;
 }
 
-async function isUserNotLinked(): Promise<string | boolean> {
+function isUserNotLinked(): string | boolean {
     const userStore = useUserStore();
 
     if (!userStore.isAuthenticated) {
@@ -82,12 +83,14 @@ export const router = createRouter({
     scrollBehavior(to, from, savedPosition) {
         if (savedPosition) {
             return savedPosition;
-        } else if (to.hash) {
+        }
+        else if (to.hash) {
             return {
                 el: to.hash,
                 behavior: "smooth",
             };
-        } else {
+        }
+        else {
             return { top: 0 };
         }
     },
@@ -96,19 +99,25 @@ export const router = createRouter({
             path: "/",
             name: "dashboard",
             component: DashboardView,
-            beforeEnter: (to) => isUserComplete(to),
+            beforeEnter: to => isUserComplete(to),
         },
         {
             path: "/emergency",
             name: "emergency",
             component: () => import("@/views/EmergencyView.vue"),
-            beforeEnter: (to) => isUserComplete(to, true),
+            beforeEnter: to => isUserComplete(to, true),
+        },
+        {
+            path: "/popout/chat",
+            name: "chat-popout",
+            component: () => import("@/views/ChatPopupView.vue"),
+            beforeEnter: to => isUserAuthenticated(to, true),
         },
         {
             path: "/profile",
             name: "profile",
             component: () => import("@/views/ProfileView.vue"),
-            beforeEnter: (to) => isUserComplete(to),
+            beforeEnter: to => isUserComplete(to),
         },
         {
             path: "/login",
@@ -132,7 +141,7 @@ export const router = createRouter({
             path: "/redeem",
             name: "redeem",
             component: () => import("@/views/RedeemView.vue"),
-            beforeEnter: (to) => isUserAuthenticated(to),
+            beforeEnter: to => isUserAuthenticated(to),
         },
         {
             path: "/:pathMatch(.*)*",
@@ -142,22 +151,16 @@ export const router = createRouter({
     ],
 });
 
-router.beforeEach((to, from) => {
+router.beforeEach(() => {
     const logicStore = useLogicStore();
 
     logicStore.isRouterLoading = true;
-
-    if (from.path !== to.path) {
-        posthog.capture("$pageleave");
-    }
 });
 
 router.afterEach(() => {
     const logicStore = useLogicStore();
 
     logicStore.isRouterLoading = false;
-
-    posthog.capture("$pageview");
 });
 
 export default router;

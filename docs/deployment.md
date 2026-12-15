@@ -1,24 +1,45 @@
-# Client Portal delivery
+# Manual portal deployment
 
-The portal deploys independently through `medrunner-services/ci`. Its GitHub workflow owns the branch policy, public configuration mapping, and API notification; `wrangler.json` owns the Pages project name and `dist` output. All delivery operations live in GHA. Cloudflare projects and domains are configured once through the dashboard/CLI.
+```mermaid
+flowchart LR
+    Push[Push or PR] --> CI[Validation and semantic releases]
+    Dispatch[Manual dispatch or infra coordinator] --> Source[Resolve source commit]
+    Source --> Build[Build with selected target configuration]
+    Build --> Pages[Existing Pages workflow]
+    Pages --> Report[Deployment report and non-blocking API notification]
+```
 
-## Pipeline
+The `deploy-pages.yml` workflow deploys this portal explicitly.
+Pushes to `main` or `release/stable` keep their CI and release behavior without publishing the portal automatically.
+The infra-aspire coordinator is the normal entry point; direct manual dispatch remains available for recovery.
 
-| Event | Behavior |
+| Input / target | Behavior |
 | --- | --- |
-| PR targeting `main` or `release/stable` | Frozen dependency install, check (lint + types), and build. Staging also runs its regression tests. No release or deployment. |
-| Push to `main` after merge | Semantic prerelease when required, then build and deploy to staging. |
-| Push to `release/stable` after merge | Semantic stable release when required, then build and deploy to production. |
+| `environment=staging` | `deploy-cf-staging`, `build:staging`, Pages branch `main` |
+| `environment=production` | `deploy-cf-production`, `build`, Pages branch `release/stable` |
+| `source_ref` | Branch, tag, or SHA; blank uses the target's default branch shown above |
+| `version` | Optional explicit semantic version; a semantic source tag is recognized automatically |
+| `requested_ref`, `coordination_id` | Optional metadata supplied by the coordinator alongside its resolved SHA |
 
-The caller reuses `wf-test-node.yml`, `wf-release-semantic.yml`, and `wf-deploy-cloudflare-pages.yml`. There are no feature-branch uploads, dynamic callbacks, artifact handoffs, or Terraform jobs.
+Source and target are independent: an RC source can deploy to production, or stable code to staging.
+The source is resolved once before the shared Pages workflow builds the exact commit.
+Keep existing Pages, notification, and public build settings in this repository's GitHub Environments; the coordinator does not receive their secrets.
 
-`release/stable` starts from the previous production `main` (`39baad7`) and keeps npm, `package-lock.json`, application version `2.9.3`, and the production dependency versions. The shared workflows support npm, so adopting delivery does not require upgrading the app. Production currently has no automated test suite; its caller explicitly disables the test step while retaining lint, type checks, and builds. `main` receives the reconciled development history and keeps pnpm and its regression suite. Never copy the development package manifest or pnpm lockfile into production just to enable deployment.
+The `portal-deployment` artifact records the actual SHA, build version, target, outcome, and available URLs for 14 days.
+Deployments serialize by target without cancelling an active upload, and validation cannot cancel them.
+Notification failures remain non-blocking after a successful upload.
 
-Review and passing PR validation are the delivery gate. Preserve existing branch protections and configure required validation checks according to the repository's policy. A successful merge triggers deployment without GitHub environment approvals or wait timers. Keep `release`, `deploy-cf-staging`, and `deploy-cf-production` free of those gates; these environments select configuration. No `deploy-cf-preview` environment is used.
+```powershell
+# Live direct recovery example; run only when a deployment is intended.
+gh workflow run deploy-pages.yml --repo medrunner-services/Client-Portal --ref main -f environment=staging -f "source_ref=<commit-sha>"
+```
 
-`release.config.mjs` uses Conventional Commits: `fix:` publishes a patch, `feat:` a minor, and breaking changes a major. Stable tags are `vX.Y.Z`; staging tags are `vX.Y.Z-dev.N`. A new release is built from its generated tag and version. Merges without a new release still deploy the merged commit, using its nearest reachable release tag (production excludes prereleases), or package.json if no tag exists. Versions are stamped locally after the frozen install, with no source version commits or lockfile changes.
+During cutover, allow the manual workflow's `main` ref in both existing environments and disable automatic production and staging/preview deployments in the existing Pages project's Git branch controls if enabled.
+Wrangler uploads remain enabled.
+For local verification, run actionlint; the infra-aspire delivery fixture also executes this workflow's preparation/report scripts without network access or credentials.
 
-Reconcile stable release history back into `main` through a manual PR. Automatic backpropagation is disabled because this repository currently disallows Actions PR creation; a failed automation step must not prevent production deployment. If enabling this optional behavior later, first allow Actions PR creation in repository settings, then set `enable-backpropagation` to `true` in the caller. Approval/auto-merge remain disabled. Push runs finish without automatic cancellation; superseded PR runs are cancelled. To retry, rerun the failed Actions run/jobs.
+The delivery wrapper selects npm or pnpm from the source lockfile, preserving the existing npm production baseline and pnpm development setup.
+It validates the existing Pages project name before building; incompatible historical source configuration fails before upload.
 
 ## GitHub configuration
 
@@ -77,13 +98,13 @@ Changing `wrangler.json` does not rename an existing Cloudflare project. Cloudfl
    | `portal.medrunner.dev` | `main.medrunner-portal-client.pages.dev` |
    Attach each domain only after verifying its corresponding upload. Add each domain in Pages before changing DNS. For staging, change the created CNAME to the branch alias after domain activation. Branch custom domains require Cloudflare-proxied DNS. If a domain is currently attached to an old project, remove that association when ready for its cutover and add it to the new project.
 7. **Configure login for the fixed domains.** Register the `/auth` and `/auth/register` redirect paths under the configured `CALLBACK_URL`, and allow the corresponding origin in the target API's CORS policy. No per-PR registrations are needed.
-8. **Verify staging** after merging into `main`, checking its build version and assets at `https://main.medrunner-portal-client.pages.dev`. OAuth returns to the configured `CALLBACK_URL`, so verify login at `https://portal.medrunner.dev` after its domain cutover. Verify production login at `https://portal.medrunner.space` after its cutover. Routine production releases later merge approved changes from `main` into `release/stable`; production hotfixes branch from `release/stable` and are reconciled back into `main`. Verify each custom domain and login before retiring the old projects.
+8. **Verify staging** after manually deploying the selected source, checking its build version and assets at `https://main.medrunner-portal-client.pages.dev`. OAuth returns to the configured `CALLBACK_URL`, so verify login at `https://portal.medrunner.dev` after its domain cutover. Verify production login at `https://portal.medrunner.space` after its cutover. Routine production releases later merge approved changes from `main` into `release/stable`; production hotfixes branch from `release/stable` and are reconciled back into `main`. Verify each custom domain and login before retiring the old projects.
 
 Official instructions: [Direct Upload and production branch setup](https://developers.cloudflare.com/pages/get-started/direct-upload/), [GHA token setup](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/), [disable automatic Git builds](https://developers.cloudflare.com/pages/configuration/git-integration/#disable-automatic-deployments), [branch custom domains](https://developers.cloudflare.com/pages/how-to/custom-branch-aliases/), and [hostname limitations](https://developers.cloudflare.com/pages/platform/known-issues/).
 
 ## Rollout and local checks
 
-The shared workflows are available at `medrunner-services/ci@v1`. Establish both delivery branches and required PR checks, configure GitHub values and Cloudflare as above, and land this repository's workflow, release config, Wrangler config, and docs through PRs.
+The shared workflows are available at `medrunner-services/ci@v1`. Establish both delivery branches and required PR checks, configure GitHub values and Cloudflare as above, and land this repository's manual delivery workflow and automatic-deployment removal through PRs.
 
 Audit the release baseline before enabling semantic-release. If previous releases lack tags, tag the last genuine released version at its audited released commit. package.json alone does not establish semantic-release history; without a baseline, semantic-release starts from its initial version. The migration baseline is `v2.9.3` at the audited production commit `39baad7`, verified against the original live Pages deployment. Routine releases are published by the workflow.
 
@@ -109,3 +130,6 @@ pnpm build:staging
 ```
 
 Local checks do not release or deploy. Validate the workflow with actionlint.
+
+The automatic deployment removal must land on both `main` and `release/stable`, because push workflows execute from the pushed branch.
+The stable backport removes only delivery jobs and updates this guide; it preserves the npm production application and validation settings.
