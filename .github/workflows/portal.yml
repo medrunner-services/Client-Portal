@@ -32,7 +32,7 @@ jobs:
     if: ${{ github.event_name == 'push' }}
     uses: medrunner-services/ci/.github/workflows/wf-release-semantic.yml@v1
     secrets:
-      PR_CREATION_PAT: ${{ secrets.PR_CREATION_PAT }}
+      PR_AUTOMATION_PAT: ${{ secrets.PR_AUTOMATION_PAT }}
     permissions:
       contents: write
       issues: write
@@ -43,5 +43,5 @@ jobs:
       default-branch: main
       enable-backpropagation: true
       backpropagation-approve: true
-      backpropagation-approve-with-github-token: true
+      backpropagation-approve-with-github-token: false
       backpropagation-auto-merge: true
