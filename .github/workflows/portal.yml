@@ -25,6 +25,8 @@ jobs:
       lint-script: check
       build-script: ${{ github.base_ref == 'release/stable' && 'build' || 'build:staging' }}
       run-prettier: false
+      # Pinning PRs target main; validate the production build as well as staging.
+      additional-check-script: ${{ github.base_ref != 'release/stable' && 'build' || '' }}
 
   release:
     if: ${{ github.event_name == 'push' }}
