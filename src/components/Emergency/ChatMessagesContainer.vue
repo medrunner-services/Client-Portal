@@ -120,6 +120,33 @@ function isOfficialMessage(message: TrackedChatMessageItem): boolean {
         || message.senderClass !== Class.NONE;
 }
 
+/**
+ * Whether the bubble is drawn with a fill in both themes (`bg-primary-600` for responders, a gray fill for the
+ * client), so its text must stay light whatever the active theme. Responder bubbles keep their fill even once
+ * deleted; only the client's own deleted messages are unfilled and follow the light/dark text colours.
+ */
+function hasFilledBubble(message: TrackedChatMessageItem): boolean {
+    return isOfficialMessage(message) || !message.deleted;
+}
+
+function authorNameClasses(message: TrackedChatMessageItem): string {
+    return hasFilledBubble(message) ? "text-gray-50" : "text-gray-900 dark:text-gray-50";
+}
+
+function messageBodyClasses(message: TrackedChatMessageItem): string[] {
+    if (!hasFilledBubble(message))
+        return ["text-gray-900 italic dark:prose-invert dark:text-white"];
+
+    const classes = ["prose-invert text-white"];
+    // `markdown-extras` forces white on every markdown element, so it is only safe on a filled bubble.
+    if (isMessageAuthor(message.senderId))
+        classes.push("markdown-extras");
+    if (message.deleted)
+        classes.push("italic");
+
+    return classes;
+}
+
 function isMessageChain(index: number): "top" | "middle" | "bottom" | false {
     if (sortedMessages.value.length <= 1) {
         return false;
@@ -194,7 +221,7 @@ function messageClasses(message: TrackedChatMessageItem, messageIndex: number): 
             classes.push("mt-0.5 mb-0.5");
     }
     else {
-        classes.push("self-start bg-primary-600");
+        classes.push("self-start bg-primary-600 text-white");
         if (isMessageChain(messageIndex) === "top") {
             if (messageIndex === 0)
                 classes.push("mt-0");
@@ -240,22 +267,14 @@ function messageClasses(message: TrackedChatMessageItem, messageIndex: number): 
         >
             <p
                 v-if="!isMessageAuthor(message.senderId) && (!isMessageChain(index) || isMessageChain(index) === 'top')"
-                class="
-                    text-sm font-bold text-gray-900
-                    dark:text-gray-50
-                "
+                class="text-sm font-bold"
+                :class="authorNameClasses(message)"
             >
                 {{ getMessageAuthor(message) }}
             </p>
             <p
-                class="
-                    prose mt-1 wrap-break-word
-                    dark:prose-invert dark:text-white
-                "
-                :class="[
-                    { 'markdown-extras prose-invert': isMessageAuthor(message.senderId) },
-                    { 'text-gray-900 italic': message.deleted },
-                ]"
+                class="prose mt-1 wrap-break-word"
+                :class="messageBodyClasses(message)"
                 v-html="
                     message.deleted
                         ? t('tracking_chatMessageDeleted')
