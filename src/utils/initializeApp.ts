@@ -8,6 +8,7 @@ import { useEmergencyStore } from "@/stores/emergencyStore.ts";
 import { useLogicStore } from "@/stores/logicStore.ts";
 import { useUserStore } from "@/stores/userStore";
 import { presentFailure, runtimeFailure } from "@/utils/errorDiagnostics";
+import { clearSessionExpirations, isSessionRejected } from "@/utils/functions/sessionFunctions.ts";
 import { showRuntimeFailure } from "@/utils/functions/stringFunctions";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
 import { ws } from "@/utils/medrunnerClient";
@@ -50,6 +51,12 @@ export async function initializeApp(apiConnected: boolean): Promise<void> {
             }
         }
         catch (error) {
+            if (isSessionRejected(error)) {
+                // A stale session (e.g. issued before a backend migration) is a signed-out state:
+                // forget it and fall through to the login screen without an error banner.
+                clearSessionExpirations();
+                return;
+            }
             const failure = presentFailure(error, t("error_appInitialization", { error: "[fetchUser]" }));
             if (failure && typeof failure !== "string")
                 runtimeFailure.value = failure;
