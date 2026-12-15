@@ -45,6 +45,8 @@ let chatPopOutWindow: Window | null = null;
 const pictureInPicture = useDocumentPictureInPicture({ width: 420, height: 640 });
 /** True when the chat should stretch to fill its window (pop-out route or PiP) instead of the page card. */
 const fillsWindow = computed(() => props.isPopupWindow || pictureInPicture.container.value !== null);
+// Key labels in the input hint use v-text: the linter forces line breaks around element text, which render as spaces inside <kbd>.
+const keyBadgeClass = "rounded-sm border border-gray-300 px-1 font-mono dark:border-gray-600";
 
 async function openPictureInPicture() {
     try {
@@ -333,6 +335,35 @@ function popOutChatWindow() {
             </div>
         </div>
 
+        <!--
+            Every alert walks the client through the always-on-top chat: they are about to return to
+            the game, which is exactly when they start missing messages.
+        -->
+        <div
+            v-if="!props.isPopupWindow && !logicStore.isChatHidden && !pictureInPicture.container.value"
+            class="
+                mb-4 rounded-lg bg-gray-100 p-4 text-sm
+                dark:bg-gray-900
+            "
+        >
+            <template v-if="pictureInPicture.isSupported">
+                <p class="font-semibold">
+                    {{ t("tracking_pipGuideTitle") }}
+                </p>
+                <ol class="mt-2 list-inside list-decimal space-y-1">
+                    <li>{{ t("tracking_pipGuideStep1", { button: t("tracking_pipChat") }) }}</li>
+                    <li>{{ t("tracking_pipGuideStep2") }}</li>
+                    <li>{{ t("tracking_pipGuideStep3") }}</li>
+                </ol>
+                <GlobalButton class="mt-3" :disabled="pictureInPicture.isOpening.value" @click="openPictureInPicture()">
+                    {{ t("tracking_pipChat") }}
+                </GlobalButton>
+            </template>
+            <p v-else>
+                {{ t("tracking_pipGuideUnsupported") }}
+            </p>
+        </div>
+
         <GlobalCard
             class="" :class="props.isPopupWindow ? 'h-full' : `
                 p-3!
@@ -389,6 +420,27 @@ function popOutChatWindow() {
                     v-if="emergencyStore.trackedEmergency && !errorLoadingMessages && !logicStore.isChatHidden"
                     :class="fillsWindow ? 'flex h-full flex-col' : ''"
                 >
+                    <!-- The game captures the cursor: tell players how to free it before they can click in here. -->
+                    <i18n-t
+                        v-if="pictureInPicture.container.value"
+                        keypath="tracking_pipInputHint"
+                        tag="p"
+                        scope="global"
+                        class="
+                            mb-2 rounded-lg bg-gray-100 p-2 text-xs
+                            dark:bg-gray-900
+                        "
+                    >
+                        <template #escape>
+                            <kbd :class="keyBadgeClass" v-text="'Escape'" />
+                        </template>
+                        <template #mobiGlas>
+                            <kbd :class="keyBadgeClass" v-text="'F1'" />
+                        </template>
+                        <template #interact>
+                            <kbd :class="keyBadgeClass" v-text="'F'" />
+                        </template>
+                    </i18n-t>
                     <ChatMessagesContainer
                         :messages="emergencyStore.trackedEmergencyMessages"
                         :emergency-members="emergencyStore.trackedEmergency.respondingTeam.allMembers"
