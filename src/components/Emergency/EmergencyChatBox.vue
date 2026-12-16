@@ -13,6 +13,7 @@ import GlobalButton from "@/components/utils/GlobalButton.vue";
 import GlobalCard from "@/components/utils/GlobalCard.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalTextAreaInput from "@/components/utils/GlobalTextAreaInput.vue";
+import { useDocumentPictureInPicture } from "@/composables/documentPictureInPicture.ts";
 import { useAlertStore } from "@/stores/alertStore.ts";
 import { useEmergencyStore } from "@/stores/emergencyStore";
 import { useLogicStore } from "@/stores/logicStore.ts";
@@ -39,6 +40,25 @@ const editingMessageId = ref<string | undefined>();
 const originalEditedMessage = ref<string>();
 const messageInputRef = ref<InstanceType<typeof GlobalTextInput>>();
 let chatPopOutWindow: Window | null = null;
+
+// Always-on-top chat (MRS-11): the chat below is teleported into a Document PiP window while open.
+const pictureInPicture = useDocumentPictureInPicture({ width: 420, height: 640 });
+/** True when the chat should stretch to fill its window (pop-out route or PiP) instead of the page card. */
+const fillsWindow = computed(() => props.isPopupWindow || pictureInPicture.container.value !== null);
+// Key labels in the input hint use v-text: the linter forces line breaks around element text, which render as spaces inside <kbd>.
+const keyBadgeClass = "rounded-sm border border-gray-300 px-1 font-mono dark:border-gray-600";
+
+async function openPictureInPicture() {
+    try {
+        await pictureInPicture.open();
+        await nextTick(() => {
+            messageInputRef.value?.focus();
+        });
+    }
+    catch (error: any) {
+        alertStore.newAlert(AlertColors.RED, errorPresentation(error, t("error_pipChat")));
+    }
+}
 
 export interface Props {
     isPopupWindow?: boolean;
@@ -259,28 +279,89 @@ function popOutChatWindow() {
             <h2 class="font-Mohave text-2xl font-semibold uppercase">
                 {{ t("tracking_chatTitle") }}
             </h2>
-            <svg
-                v-if="!logicStore.isChatHidden"
-                class="
-                    size-6 cursor-pointer text-gray-900
-                    dark:text-white
-                "
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="none"
-                viewBox="0 0 24 24"
-                @click="popOutChatWindow"
-            >
-                <path
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    stroke-width="2"
-                    d="M18 14v4.833A1.166 1.166 0 0 1 16.833 20H5.167A1.167 1.167 0 0 1 4 18.833V7.167A1.166 1.166 0 0 1 5.167 6h4.618m4.447-2H20v5.768m-7.889 2.121 7.778-7.778"
-                />
-            </svg>
+            <div v-if="!logicStore.isChatHidden && !pictureInPicture.container.value" class="flex items-center gap-4">
+                <button
+                    v-if="pictureInPicture.isSupported"
+                    type="button"
+                    :title="t('tracking_pipChatHint')"
+                    :disabled="pictureInPicture.isOpening.value"
+                    class="
+                        flex cursor-pointer items-center gap-2 rounded-lg border border-primary-600 px-3 py-1.5 text-sm font-semibold text-primary-600
+                        hover:bg-gray-50
+                        disabled:cursor-wait disabled:opacity-50
+                        dark:border-red-700 dark:text-red-700
+                        dark:hover:bg-gray-700
+                    "
+                    @click="openPictureInPicture()"
+                >
+                    <svg
+                        class="size-5"
+                        aria-hidden="true"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M20 12V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h5m3-5h7v6h-7v-6Z"
+                        />
+                    </svg>
+                    {{ t("tracking_pipChat") }}
+                </button>
+                <svg
+                    class="
+                        size-6 cursor-pointer text-gray-900
+                        dark:text-white
+                    "
+                    aria-hidden="true"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="24"
+                    height="24"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    @click="popOutChatWindow"
+                >
+                    <path
+                        stroke="currentColor"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M18 14v4.833A1.166 1.166 0 0 1 16.833 20H5.167A1.167 1.167 0 0 1 4 18.833V7.167A1.166 1.166 0 0 1 5.167 6h4.618m4.447-2H20v5.768m-7.889 2.121 7.778-7.778"
+                    />
+                </svg>
+            </div>
+        </div>
+
+        <!--
+            Every alert walks the client through the always-on-top chat: they are about to return to
+            the game, which is exactly when they start missing messages.
+        -->
+        <div
+            v-if="!props.isPopupWindow && !logicStore.isChatHidden && !pictureInPicture.container.value"
+            class="
+                mb-4 rounded-lg bg-gray-100 p-4 text-sm
+                dark:bg-gray-900
+            "
+        >
+            <template v-if="pictureInPicture.isSupported">
+                <p class="font-semibold">
+                    {{ t("tracking_pipGuideTitle") }}
+                </p>
+                <ol class="mt-2 list-inside list-decimal space-y-1">
+                    <li>{{ t("tracking_pipGuideStep1", { button: t("tracking_pipChat") }) }}</li>
+                    <li>{{ t("tracking_pipGuideStep2") }}</li>
+                    <li>{{ t("tracking_pipGuideStep3") }}</li>
+                </ol>
+                <GlobalButton class="mt-3" :disabled="pictureInPicture.isOpening.value" @click="openPictureInPicture()">
+                    {{ t("tracking_pipChat") }}
+                </GlobalButton>
+            </template>
+            <p v-else>
+                {{ t("tracking_pipGuideUnsupported") }}
+            </p>
         </div>
 
         <GlobalCard
@@ -291,6 +372,16 @@ function popOutChatWindow() {
         >
             <div v-if="errorLoadingMessages" class="flex w-full items-center justify-center">
                 <GlobalErrorText :text="errorLoadingMessages" />
+            </div>
+
+            <div v-else-if="pictureInPicture.container.value" class="flex w-full flex-col items-center justify-center gap-4">
+                <p class="font-semibold">
+                    {{ t("tracking_infoPipChat") }}
+                </p>
+
+                <GlobalButton @click="pictureInPicture.close()">
+                    {{ t("tracking_showChat") }}
+                </GlobalButton>
             </div>
 
             <div v-else-if="logicStore.isChatHidden" class="flex w-full flex-col items-center justify-center gap-4">
@@ -320,90 +411,120 @@ function popOutChatWindow() {
                 </GlobalButton>
             </div>
 
-            <div v-else-if="emergencyStore.trackedEmergency" :class="props.isPopupWindow ? 'flex h-full flex-col' : ''">
-                <ChatMessagesContainer
-                    :messages="emergencyStore.trackedEmergencyMessages"
-                    :emergency-members="emergencyStore.trackedEmergency.respondingTeam.allMembers"
-                    :user="userStore.user"
-                    :is-popup-window="props.isPopupWindow"
-                    @edit-message="(id, content) => handleEditMessage(id, content)"
-                    @delete-message="(id) => handleDeleteMessage(id)"
-                />
-
+            <!--
+                Kept out of the v-if chain above so the same instance survives opening/closing PiP:
+                Teleport moves its DOM into the PiP window and back without remounting.
+            -->
+            <Teleport :to="pictureInPicture.container.value ?? 'body'" :disabled="!pictureInPicture.container.value">
                 <div
-                    class="
-                        mt-5 rounded-lg bg-gray-100 px-3 pt-3 pb-1.5
-                        dark:bg-gray-900
-                    " :class="{ 'border border-primary-600': editingMessageId }"
+                    v-if="emergencyStore.trackedEmergency && !errorLoadingMessages && !logicStore.isChatHidden"
+                    :class="fillsWindow ? 'flex h-full flex-col' : ''"
                 >
-                    <div v-if="editingMessageId" class="-mt-1 mb-2 flex items-center gap-2 text-primary-600">
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke-width="1.5"
-                            stroke="currentColor"
-                            class="size-5 cursor-pointer"
-                            @click="escapeEditingMessage()"
-                        >
-                            <path
-                                stroke-linecap="round"
-                                stroke-linejoin="round"
-                                d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                            />
-                        </svg>
-
-                        <p class="text-sm font-semibold">
-                            {{ t("tracking_editingMessage") }}
-                        </p>
-                    </div>
-
-                    <form
+                    <!-- The game captures the cursor: tell players how to free it before they can click in here. -->
+                    <i18n-t
+                        v-if="pictureInPicture.container.value"
+                        keypath="tracking_pipInputHint"
+                        tag="p"
+                        scope="global"
                         class="
-                            flex items-center gap-4
+                            mb-2 rounded-lg bg-gray-100 p-2 text-xs
                             dark:bg-gray-900
-                        " @submit.prevent="sendMessage()"
+                        "
                     >
-                        <GlobalTextAreaInput
-                            ref="messageInputRef"
-                            v-model="inputMessage"
-                            :required="true"
-                            class="w-full"
-                            :placeholder="t('tracking_placeholderMessageInput')"
-                            :rows="1"
-                            :auto-grow="true"
-                            :error="isInvalidChatInput"
-                            max-height="max-h-40"
-                            @keydown.enter.exact.prevent="sendMessage()"
-                            @keydown.esc="escapeEditingMessage()"
-                            @keydown.prevent.up="editLastMessage()"
-                        />
-                        <button
-                            type="submit"
-                            :disabled="isInvalidChatInput"
-                            class="
-                                mb-1 cursor-pointer justify-center text-primary-600
-                                disabled:cursor-not-allowed disabled:text-primary-600/50
-                            "
-                        >
+                        <template #escape>
+                            <kbd :class="keyBadgeClass" v-text="'Escape'" />
+                        </template>
+                        <template #mobiGlas>
+                            <kbd :class="keyBadgeClass" v-text="'F1'" />
+                        </template>
+                        <template #interact>
+                            <kbd :class="keyBadgeClass" v-text="'F'" />
+                        </template>
+                    </i18n-t>
+                    <ChatMessagesContainer
+                        :messages="emergencyStore.trackedEmergencyMessages"
+                        :emergency-members="emergencyStore.trackedEmergency.respondingTeam.allMembers"
+                        :user="userStore.user"
+                        :is-popup-window="fillsWindow"
+                        @edit-message="(id, content) => handleEditMessage(id, content)"
+                        @delete-message="(id) => handleDeleteMessage(id)"
+                    />
+
+                    <div
+                        class="
+                            mt-5 rounded-lg bg-gray-100 px-3 pt-3 pb-1.5
+                            dark:bg-gray-900
+                        " :class="{ 'border border-primary-600': editingMessageId }"
+                    >
+                        <div v-if="editingMessageId" class="-mt-1 mb-2 flex items-center gap-2 text-primary-600">
                             <svg
-                                class="size-5 rotate-90"
-                                aria-hidden="true"
                                 xmlns="http://www.w3.org/2000/svg"
-                                fill="currentColor"
-                                viewBox="0 0 18 20"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke-width="1.5"
+                                stroke="currentColor"
+                                class="size-5 cursor-pointer"
+                                @click="escapeEditingMessage()"
                             >
                                 <path
-                                    d="m17.914 18.594-8-18a1 1 0 0 0-1.828 0l-8 18a1 1 0 0 0 1.157 1.376L8 18.281V9a1 1 0 0 1 2 0v9.281l6.758 1.689a1 1 0 0 0 1.156-1.376Z"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
                                 />
                             </svg>
-                        </button>
-                    </form>
 
-                    <GlobalErrorText v-if="errorSendingMessage" class="mt-3 w-full text-sm" :icon="false" :text="errorSendingMessage" />
-                    <GlobalErrorText v-if="isInvalidChatInput" class="mt-3 w-full text-sm" :icon="false" :text="t('error_chatMessageTooLong')" />
+                            <p class="text-sm font-semibold">
+                                {{ t("tracking_editingMessage") }}
+                            </p>
+                        </div>
+
+                        <form
+                            class="
+                                flex items-center gap-4
+                                dark:bg-gray-900
+                            " @submit.prevent="sendMessage()"
+                        >
+                            <GlobalTextAreaInput
+                                ref="messageInputRef"
+                                v-model="inputMessage"
+                                :required="true"
+                                class="w-full"
+                                :placeholder="t('tracking_placeholderMessageInput')"
+                                :rows="1"
+                                :auto-grow="true"
+                                :error="isInvalidChatInput"
+                                max-height="max-h-40"
+                                @keydown.enter.exact.prevent="sendMessage()"
+                                @keydown.esc="escapeEditingMessage()"
+                                @keydown.prevent.up="editLastMessage()"
+                            />
+                            <button
+                                type="submit"
+                                :disabled="isInvalidChatInput"
+                                class="
+                                    mb-1 cursor-pointer justify-center text-primary-600
+                                    disabled:cursor-not-allowed disabled:text-primary-600/50
+                                "
+                            >
+                                <svg
+                                    class="size-5 rotate-90"
+                                    aria-hidden="true"
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    fill="currentColor"
+                                    viewBox="0 0 18 20"
+                                >
+                                    <path
+                                        d="m17.914 18.594-8-18a1 1 0 0 0-1.828 0l-8 18a1 1 0 0 0 1.157 1.376L8 18.281V9a1 1 0 0 1 2 0v9.281l6.758 1.689a1 1 0 0 0 1.156-1.376Z"
+                                    />
+                                </svg>
+                            </button>
+                        </form>
+
+                        <GlobalErrorText v-if="errorSendingMessage" class="mt-3 w-full text-sm" :icon="false" :text="errorSendingMessage" />
+                        <GlobalErrorText v-if="isInvalidChatInput" class="mt-3 w-full text-sm" :icon="false" :text="t('error_chatMessageTooLong')" />
+                    </div>
                 </div>
-            </div>
+            </Teleport>
         </GlobalCard>
     </div>
 </template>
