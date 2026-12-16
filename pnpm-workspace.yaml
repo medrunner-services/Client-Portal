@@ -7,7 +7,4 @@ allowBuilds:
   workerd: true
   sharp: true
 minimumReleaseAgeExclude:
-  - '@medrunner/api-client@0.7.0-beta.26 || 0.7.0-beta.30 || 0.7.0-dev.3 || 0.7.0'
-# Remove after pinning an SDK release containing https://github.com/medrunner-services/api-client-ts/pull/393
-patchedDependencies:
-  '@medrunner/api-client@0.7.0': patches/@medrunner__api-client@0.7.0.patch
+  - '@medrunner/api-client@0.7.0-beta.26 || 0.7.0-beta.30 || 0.7.0-dev.3 || 0.7.0 || 0.7.0-dev.14'
