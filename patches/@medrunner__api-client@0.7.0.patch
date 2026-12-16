@@ -1,0 +1,72 @@
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+index 0426cfada288e7cb9bd67ec5ce3ff7f43627c23f..31f97c9fde1917aa974e1151504ed4044c4fa095 100644
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -38931,7 +38931,7 @@ declare class EmergencyEndpoint extends ApiEndpoint {
+      * @param limit - the maximum number of emergencies to fetch - max 100, default 10
+      * @param paginationToken - the pagination token with which to continue paging through items
+      * */
+-    getClientEmergencies(status?: MissionStatus[], after?: string, before?: string, ascending?: boolean, limit?: number, paginationToken?: string): Promise<ApiResponse<PaginatedResponse<Emergency>>>;
++    getClientEmergencies(status?: MissionStatus[], after?: string, before?: string, ascending?: boolean, limit?: number, paginationToken?: string, hasAar?: boolean, hasFeedback?: boolean): Promise<ApiResponse<PaginatedResponse<Emergency>>>;
+ }
+ 
+ /** All organization settings returned by the API. */
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 0426cfada288e7cb9bd67ec5ce3ff7f43627c23f..31f97c9fde1917aa974e1151504ed4044c4fa095 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -38931,7 +38931,7 @@ declare class EmergencyEndpoint extends ApiEndpoint {
+      * @param limit - the maximum number of emergencies to fetch - max 100, default 10
+      * @param paginationToken - the pagination token with which to continue paging through items
+      * */
+-    getClientEmergencies(status?: MissionStatus[], after?: string, before?: string, ascending?: boolean, limit?: number, paginationToken?: string): Promise<ApiResponse<PaginatedResponse<Emergency>>>;
++    getClientEmergencies(status?: MissionStatus[], after?: string, before?: string, ascending?: boolean, limit?: number, paginationToken?: string, hasAar?: boolean, hasFeedback?: boolean): Promise<ApiResponse<PaginatedResponse<Emergency>>>;
+ }
+ 
+ /** All organization settings returned by the API. */
+diff --git a/dist/index.js b/dist/index.js
+index f13c129cc9df8f317272147c7a36abea738edef5..8b4ee28575787c3606bb28cfd0aa4f678b8a36c4 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -30383,14 +30383,16 @@ var EmergencyEndpoint = class extends ApiEndpoint {
+    * @param limit - the maximum number of emergencies to fetch - max 100, default 10
+    * @param paginationToken - the pagination token with which to continue paging through items
+    * */
+-  async getClientEmergencies(status, after, before, ascending, limit, paginationToken) {
++  async getClientEmergencies(status, after, before, ascending, limit, paginationToken, hasAar, hasFeedback) {
+     return await this.getRequest("/client", {
+       status: status ?? void 0,
+       after,
+       before,
+       ascending,
+       limit,
+-      paginationToken
++      paginationToken,
++      hasAar,
++      hasFeedback
+     });
+   }
+ };
+diff --git a/dist/index.mjs b/dist/index.mjs
+index 5a1c00dd38ac6587b4406db58cf11b5cbd5bde1e..0bff605cda096d512b8342414175bcf771600662 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -30315,14 +30315,16 @@ var EmergencyEndpoint = class extends ApiEndpoint {
+    * @param limit - the maximum number of emergencies to fetch - max 100, default 10
+    * @param paginationToken - the pagination token with which to continue paging through items
+    * */
+-  async getClientEmergencies(status, after, before, ascending, limit, paginationToken) {
++  async getClientEmergencies(status, after, before, ascending, limit, paginationToken, hasAar, hasFeedback) {
+     return await this.getRequest("/client", {
+       status: status ?? void 0,
+       after,
+       before,
+       ascending,
+       limit,
+-      paginationToken
++      paginationToken,
++      hasAar,
++      hasFeedback
+     });
+   }
+ };

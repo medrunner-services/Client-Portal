@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@medrunner/api-client@0.7.0': 2366269ada10af233815d37aaa425fd97acff8ab07bc1a1d279110ed37626f13
+
 importers:
 
   .:
@@ -16,7 +19,7 @@ importers:
         version: 11.2.9(@vue/compiler-dom@3.5.47)(vite@8.1.6(@types/node@24.12.4)(jiti@2.6.1)(yaml@2.9.0))(vue-i18n@11.4.22(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       '@medrunner/api-client':
         specifier: 0.7.0
-        version: 0.7.0
+        version: 0.7.0(patch_hash=2366269ada10af233815d37aaa425fd97acff8ab07bc1a1d279110ed37626f13)
       '@tailwindcss/vite':
         specifier: 4.3.0
         version: 4.3.0(vite@8.1.6(@types/node@24.12.4)(jiti@2.6.1)(yaml@2.9.0))
@@ -3548,7 +3551,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@medrunner/api-client@0.7.0':
+  '@medrunner/api-client@0.7.0(patch_hash=2366269ada10af233815d37aaa425fd97acff8ab07bc1a1d279110ed37626f13)':
     dependencies:
       '@microsoft/signalr': 10.0.11
       '@opentelemetry/api': 1.9.0
