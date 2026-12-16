@@ -108,8 +108,8 @@ export const useUserStore = defineStore("user", () => {
         }
     }
 
-    async function fetchUserClientEmergencyHistory(limit: number = 20, paginationToken?: string, ascending?: boolean, status?: MissionStatus[], startDate?: string, endDate?: string): Promise<PaginatedResponse<Emergency>> {
-        const response = await api.emergency.getClientEmergencies(status, startDate, endDate, ascending, limit, paginationToken);
+    async function fetchUserClientEmergencyHistory(limit: number = 20, paginationToken?: string, ascending?: boolean, status?: MissionStatus[], startDate?: string, endDate?: string, hasAar?: boolean, hasFeedback?: boolean): Promise<PaginatedResponse<Emergency>> {
+        const response = await api.emergency.getClientEmergencies(status, startDate, endDate, ascending, limit, paginationToken, hasAar, hasFeedback);
 
         if (response.success && response.data) {
             return response.data;
