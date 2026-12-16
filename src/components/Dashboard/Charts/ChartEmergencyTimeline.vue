@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { Emergency } from "@medrunner/api-client";
-
 import type { LineSeriesOption } from "echarts/charts";
+
 import type { GridComponentOption, TooltipComponentOption } from "echarts/components";
 import type { ComposeOption, EChartsInitOpts } from "echarts/core";
 import type { EchartLoadingOptions } from "@/@types/types.ts";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+import type { DailyMissionCounts } from "@/utils/missionTimeline";
 import {
     addDays,
     addMonths,
@@ -14,8 +14,8 @@ import {
     eachDayOfInterval,
     eachMonthOfInterval,
     eachWeekendOfInterval,
-    endOfDay,
-    isWithinInterval,
+    format,
+    parseISO,
 } from "date-fns";
 import { millisecondsInDay } from "date-fns/constants";
 import { LineChart } from "echarts/charts";
@@ -32,12 +32,10 @@ import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalSelectInput from "@/components/utils/GlobalSelectInput.vue";
 import { useClickOutside } from "@/composables/clickOutside.ts";
 import { useLogicStore } from "@/stores/logicStore";
-import { useUserStore } from "@/stores/userStore";
 import { toUserDateString } from "@/utils/functions/dateTimeFunctions.ts";
-import { fetchAllPaginatedResponse } from "@/utils/functions/fetchFunctions.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
+import { fetchMissionTimeline } from "@/utils/missionTimeline";
 
-const userStore = useUserStore();
 const logicStore = useLogicStore();
 const { t, locale } = useI18n();
 use([TooltipComponent, GridComponent, LineChart, SVGRenderer]);
@@ -241,10 +239,10 @@ function generateDateLabels() {
     dateLabels.value = labels;
 }
 
-function generateChartData(emergencies: Emergency[]): number[] {
+function generateChartData(days: DailyMissionCounts[]): number[] {
     const graphData = Array.from<number>({ length: periodDates.value.length }).fill(0);
 
-    for (const emergency of emergencies) {
+    for (const day of days) {
         for (let i = 0; i < periodDates.value.length; i++) {
             let periodEnd = periodDates.value[i + 1];
             if (i === periodDates.value.length - 1) {
@@ -261,8 +259,8 @@ function generateChartData(emergencies: Emergency[]): number[] {
                 }
             }
 
-            if (isWithinInterval(emergency.created, { start: periodDates.value[i], end: periodEnd })) {
-                graphData[i]++;
+            if (parseISO(day.date) >= periodDates.value[i] && parseISO(day.date) < periodEnd) {
+                graphData[i] += day.client;
                 break;
             }
         }
@@ -275,34 +273,21 @@ let missionRequest = 0;
 
 async function fetchMissions() {
     const request = ++missionRequest;
-    const fullHistory = daySelector.value === -1 && !startDateSelector.value && !endDateSelector.value;
     errorLoading.value = "";
     loading.value = true;
 
     try {
-        const response = await fetchAllPaginatedResponse(
-            userStore.fetchUserClientEmergencyHistory,
-            undefined,
-            undefined,
-            fullHistory ? undefined : startDate.value.toISOString(),
-            fullHistory ? undefined : endOfDay(endDate.value).toISOString(),
-        );
-
+        const days = await fetchMissionTimeline(startDateSelector.value, endDateSelector.value);
         if (request !== missionRequest)
             return;
 
-        if (fullHistory) {
-            startDate.value = new Date(response.data.reduce(
-                (oldest, emergency) => Math.min(oldest, new Date(emergency.created).getTime()),
-                endDate.value.getTime(),
-            ));
-            startDate.value.setHours(0, 0, 0, 0);
-        }
+        startDate.value = parseISO(startDateSelector.value || days[0]?.date || format(new Date(), "yyyy-MM-dd"));
+        endDate.value = parseISO(endDateSelector.value || days.at(-1)?.date || format(new Date(), "yyyy-MM-dd"));
 
         generatePeriodDates();
         generateDateLabels();
-        totalNumberOfEmergencies.value = response.totalCount;
-        emergenciesPerPeriod.value = generateChartData(response.data);
+        totalNumberOfEmergencies.value = days.reduce((total, day) => total + day.client + day.responder + day.dispatch + day.other, 0);
+        emergenciesPerPeriod.value = generateChartData(days);
     }
     catch (error: any) {
         if (request === missionRequest)
@@ -324,29 +309,19 @@ watch(locale, () => {
 });
 
 async function updateDateSelector(params?: { start: string; end: string }) {
-    if (!params && daySelector.value !== -1)
-        showDateSelector.value = false;
-
-    if (params && params.start && params.end) {
+    if (params) {
         daySelector.value = -1;
-        startDateSelector.value = params.start;
-        endDateSelector.value = params.end;
-
-        startDate.value = new Date(params.start);
-        endDate.value = new Date(params.end);
+        startDateSelector.value = params.start || undefined;
+        endDateSelector.value = params.end || undefined;
+    }
+    else if (daySelector.value === -1) {
+        return;
     }
     else {
-        startDateSelector.value = undefined;
-        endDateSelector.value = undefined;
-
-        startDate.value = daySelector.value === -1
-            ? new Date()
-            : new Date(Date.now() - (millisecondsInDay * daySelector.value));
-        endDate.value = new Date();
+        showDateSelector.value = false;
+        startDateSelector.value = format(new Date(Date.now() - millisecondsInDay * daySelector.value), "yyyy-MM-dd");
+        endDateSelector.value = format(new Date(), "yyyy-MM-dd");
     }
-
-    startDate.value.setHours(0, 0, 0, 0);
-    endDate.value.setHours(0, 0, 0, 0);
 
     await fetchMissions();
     updateChartSeries();

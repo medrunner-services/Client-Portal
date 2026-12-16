@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { isMatch } from "date-fns";
-import { computed, onMounted, toRaw, useTemplateRef, watch } from "vue";
+import { computed, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GlobalButton from "@/components/utils/GlobalButton.vue";
 import GlobalDateInput from "@/components/utils/GlobalDateInput.vue";
@@ -22,13 +22,10 @@ const { t } = useI18n();
 const startDate = defineModel<string>("selectedStartDate", { default: "" });
 const endDate = defineModel<string>("selectedEndDate", { default: "" });
 
-onMounted(() => {
-    if (props.currentStart)
-        startDate.value = toRaw(props.currentStart);
-
-    if (props.currentEnd)
-        endDate.value = toRaw(props.currentEnd);
-});
+watch([() => props.currentStart, () => props.currentEnd], ([start, end]) => {
+    startDate.value = start ?? "";
+    endDate.value = end ?? "";
+}, { immediate: true });
 
 const startDateRef = useTemplateRef("startDateRef");
 const endDateRef = useTemplateRef("endDateRef");
@@ -48,8 +45,10 @@ const isInvalidDate = computed(() => {
 });
 
 watch([startDate, endDate], () => {
-    if (props.autoApply && !isInvalidDate.value)
+    if (props.autoApply && !isInvalidDate.value
+        && (startDate.value !== (props.currentStart ?? "") || endDate.value !== (props.currentEnd ?? ""))) {
         emit("updateFilter", startDate.value, endDate.value);
+    }
 }, { flush: "post" });
 
 function resetDates() {
