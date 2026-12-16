@@ -43,6 +43,11 @@ const errorLoadingHistory = ref<ErrorPresentation>("");
 const loaded = ref(false);
 
 const ascendingOrder = ref(false);
+const presenceFilters = ref<{ aar?: boolean; feedback?: boolean }>({});
+const presenceControls = [
+    { key: "aar", label: "history_hasAar" },
+    { key: "feedback", label: "history_hasFeedback" },
+] as const;
 const showStatusFilter = ref(false);
 const statusFilterRef = useTemplateRef("statusFilterRef");
 const filteredStatuses = ref<HistoryFilterStatus[]>([]);
@@ -148,7 +153,7 @@ async function loadHistory() {
     errorLoadingHistory.value = "";
 
     try {
-        const historyResponse = await userStore.fetchUserClientEmergencyHistory(pageSize.value, paginationToken.value, ascendingOrder.value, filteredStatuses.value, filterStartDate.value?.toString(), filterEndDate.value?.toString());
+        const historyResponse = await userStore.fetchUserClientEmergencyHistory(pageSize.value, paginationToken.value, ascendingOrder.value, filteredStatuses.value, filterStartDate.value?.toString(), filterEndDate.value?.toString(), presenceFilters.value.aar, presenceFilters.value.feedback);
 
         paginationToken.value = normalizePaginationToken(historyResponse.paginationToken);
         totalFetchedEmergencies.value = normalizeTotalCount(historyResponse.totalCount);
@@ -226,7 +231,7 @@ async function updateAllFilters(newStartDate: string, newEndDate: string, newSta
 }
 
 const hasFilters = computed(() => {
-    return filterStartDate.value || filterEndDate.value || (filteredStatuses.value.length > 0 && filteredStatuses.value.length < 7);
+    return presenceFilters.value.aar !== undefined || presenceFilters.value.feedback !== undefined || filterStartDate.value || filterEndDate.value || (filteredStatuses.value.length > 0 && filteredStatuses.value.length < 7);
 });
 </script>
 
@@ -328,6 +333,33 @@ const hasFilters = computed(() => {
                             "
                         >
                             {{ t("history_emergencyName") }}
+                            <details class="relative ml-2 inline-block normal-case">
+                                <summary class="cursor-pointer" :aria-label="t('history_filters')">
+                                    {{ t("history_filters") }}
+                                </summary>
+                                <div
+                                    class="
+                                        absolute top-full left-0 z-50 w-64 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 shadow-md
+                                        dark:border-gray-700 dark:bg-gray-800
+                                    "
+                                >
+                                    <label v-for="control in presenceControls" :key="control.key" class="block">
+                                        {{ t(control.label) }}
+                                        <select
+                                            v-model="presenceFilters[control.key]" class="
+                                                block w-full rounded-sm text-gray-900
+                                                dark:bg-gray-700 dark:text-white
+                                            " @change="reloadHistory()"
+                                        >
+                                            <option :value="undefined">{{ t("history_presenceAny") }}</option>
+                                            <option :value="true">{{ t("history_presencePresent") }}</option>
+                                            <option :value="false">{{ t("history_presenceMissing") }}</option>
+                                        </select>
+                                    </label>
+                                    <HistoryDateFilter :current-start="filterStartDate" :current-end="filterEndDate" @update-filter="updateDateFilter" />
+                                    <HistoryStatusFilter :current-status="filteredStatuses" @update-filter="updateStatusFilter" />
+                                </div>
+                            </details>
                         </div>
                         <div
                             class="
