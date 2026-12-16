@@ -271,7 +271,11 @@ function generateChartData(emergencies: Emergency[]): number[] {
     return graphData;
 }
 
+let missionRequest = 0;
+
 async function fetchMissions() {
+    const request = ++missionRequest;
+    const fullHistory = daySelector.value === -1 && !startDateSelector.value && !endDateSelector.value;
     errorLoading.value = "";
     loading.value = true;
 
@@ -280,18 +284,33 @@ async function fetchMissions() {
             userStore.fetchUserClientEmergencyHistory,
             undefined,
             undefined,
-            startDate.value.toISOString(),
-            endOfDay(endDate.value).toISOString(),
+            fullHistory ? undefined : startDate.value.toISOString(),
+            fullHistory ? undefined : endOfDay(endDate.value).toISOString(),
         );
 
+        if (request !== missionRequest)
+            return;
+
+        if (fullHistory) {
+            startDate.value = new Date(response.data.reduce(
+                (oldest, emergency) => Math.min(oldest, new Date(emergency.created).getTime()),
+                endDate.value.getTime(),
+            ));
+            startDate.value.setHours(0, 0, 0, 0);
+        }
+
+        generatePeriodDates();
+        generateDateLabels();
         totalNumberOfEmergencies.value = response.totalCount;
         emergenciesPerPeriod.value = generateChartData(response.data);
     }
     catch (error: any) {
-        errorLoading.value = errorPresentation(error, t("error_loadingData"));
+        if (request === missionRequest)
+            errorLoading.value = errorPresentation(error, t("error_loadingData"));
     }
     finally {
-        loading.value = false;
+        if (request === missionRequest)
+            loading.value = false;
     }
 }
 
@@ -305,7 +324,8 @@ watch(locale, () => {
 });
 
 async function updateDateSelector(params?: { start: string; end: string }) {
-    showDateSelector.value = false;
+    if (!params && daySelector.value !== -1)
+        showDateSelector.value = false;
 
     if (params && params.start && params.end) {
         daySelector.value = -1;
@@ -319,18 +339,15 @@ async function updateDateSelector(params?: { start: string; end: string }) {
         startDateSelector.value = undefined;
         endDateSelector.value = undefined;
 
-        if (daySelector.value === -1)
-            daySelector.value = 7;
-
-        startDate.value = new Date(Date.now() - (millisecondsInDay * daySelector.value));
+        startDate.value = daySelector.value === -1
+            ? new Date()
+            : new Date(Date.now() - (millisecondsInDay * daySelector.value));
         endDate.value = new Date();
     }
 
     startDate.value.setHours(0, 0, 0, 0);
     endDate.value.setHours(0, 0, 0, 0);
 
-    generatePeriodDates();
-    generateDateLabels();
     await fetchMissions();
     updateChartSeries();
 }
@@ -412,6 +429,7 @@ async function updateDateSelector(params?: { start: string; end: string }) {
                         :current-start="startDateSelector"
                         :current-end="endDateSelector"
                         :require-range="true"
+                        auto-apply
                         @update-filter="(start: string, end: string) => updateDateSelector({ start, end })"
                     />
                 </div>

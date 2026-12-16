@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, toRaw, useTemplateRef } from "vue";
+import { isMatch } from "date-fns";
+import { computed, onMounted, toRaw, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import GlobalButton from "@/components/utils/GlobalButton.vue";
 import GlobalDateInput from "@/components/utils/GlobalDateInput.vue";
@@ -8,6 +9,7 @@ const props = defineProps<{
     currentStart?: string;
     currentEnd?: string;
     hideApplyButton?: boolean;
+    autoApply?: boolean;
     requireRange?: boolean;
 }>();
 
@@ -32,17 +34,29 @@ const startDateRef = useTemplateRef("startDateRef");
 const endDateRef = useTemplateRef("endDateRef");
 
 const isInvalidDate = computed(() => {
+    const today = new Date().toISOString().split("T")[0];
+    if ([startDate.value, endDate.value].some(date => date && (!isMatch(date, "yyyy-MM-dd") || date > today)))
+        return true;
+    if (startDate.value && endDate.value && startDate.value > endDate.value)
+        return true;
     if (props.requireRange && (!startDate.value || !endDate.value))
         return true;
-    else if ((startDateRef.value && !startDateRef.value.isValid) || (endDateRef.value && !endDateRef.value.isValid))
+    else if (!props.autoApply && ((startDateRef.value && !startDateRef.value.isValid) || (endDateRef.value && !endDateRef.value.isValid)))
         return true;
     else
         return false;
 });
 
+watch([startDate, endDate], () => {
+    if (props.autoApply && !isInvalidDate.value)
+        emit("updateFilter", startDate.value, endDate.value);
+}, { flush: "post" });
+
 function resetDates() {
     startDate.value = "";
     endDate.value = "";
+    if (props.autoApply && props.requireRange)
+        emit("updateFilter", "", "");
 }
 </script>
 
@@ -67,7 +81,7 @@ function resetDates() {
         />
 
         <GlobalButton
-            v-if="!props.hideApplyButton"
+            v-if="!props.hideApplyButton && !props.autoApply"
             class="mt-4 w-full font-Inter text-xs"
             size="full"
             text-size="text-xs"
