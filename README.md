@@ -35,7 +35,7 @@ Small, obvious changes need no proposal.
 
 ## Live presence
 
-The inner right navigation shows a people icon and the number of people in this portal. Hover or focus it for current-resource and portal totals, with active users in green, idle in yellow and away in orange. A pulsing green dot means counts are live. Multiple tabs count once per person in a scope.
+The inner right navigation shows a people icon and the number of people in this portal. Hover or focus it for a table whose first column reads “X on this page” and “Y online”, with active users in green, idle in yellow and away in orange. A pulsing green dot means counts are live. Multiple tabs count once per person in a scope.
 
 Profile settings include **Live presence**, enabled by default. Turning it off hides the counter and stops presence sharing. A saved disabled setting makes no presence hub connection on reload. Turning it back on resumes participation; resetting settings restores the enabled default. Presence availability is independent of the emergency websocket.
 

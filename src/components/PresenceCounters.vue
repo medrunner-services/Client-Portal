@@ -10,7 +10,7 @@ const tooltipId = useId();
 const portal = computed(() => state.value.snapshots.find(snapshot => snapshot.scope.page === "$portal"));
 const rows = computed(() => state.value.snapshots.map(snapshot => ({
     key: snapshot.scope.page,
-    label: t(snapshot.scope.page === "$portal" ? "presence_portal" : "presence_page"),
+    label: snapshot.scope.page === "$portal" ? "presence_onlineCount" : "presence_pageCount",
     counts: snapshot.counts,
 })).sort((a, b) => Number(a.key === "$portal") - Number(b.key === "$portal")));
 </script>
@@ -109,7 +109,11 @@ const rows = computed(() => state.value.snapshots.map(snapshot => ({
                 <tbody>
                     <tr v-for="row in rows" :key="row.key" :data-presence-scope="row.key === '$portal' ? 'portal' : 'page'">
                         <th scope="row" class="py-1 text-left font-normal">
-                            {{ row.label }} <span class="ml-1 font-semibold" data-presence-count="total">{{ row.counts.total }}</span>
+                            <i18n-t :keypath="row.label" tag="span" scope="global" class="whitespace-nowrap">
+                                <template #count>
+                                    <span class="font-semibold" data-presence-count="total">{{ row.counts.total }}</span>
+                                </template>
+                            </i18n-t>
                         </th>
                         <td
                             class="

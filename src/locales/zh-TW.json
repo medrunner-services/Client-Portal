@@ -453,5 +453,7 @@
     "presence_live": "Live sync",
     "presence_settings": "Live presence",
     "presence_settingsHelp": "Show live counts and share your presence. Turning this off stops presence sharing.",
-    "presence_total": "Total"
+    "presence_total": "Total",
+    "presence_pageCount": "{count} on this page",
+    "presence_onlineCount": "{count} online"
 }
