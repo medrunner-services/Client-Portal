@@ -52,7 +52,7 @@ function getErrorText(): string {
 </script>
 
 <template>
-    <div id="animation-bg" class="flex h-screen justify-center">
+    <div id="animation-bg" class="h-dvh">
         <LoginAnimation
             class="
                 hidden
@@ -64,18 +64,23 @@ function getErrorText(): string {
             :star-size="logicStore.loginAnimationStarSize"
         />
 
-        <div class="content-container flex size-full items-center">
+        <div class="content-container flex h-dvh w-full items-center">
             <div
                 class="
-                    z-10 w-full rounded-lg bg-white
-                    md:p-10
+                    z-10 flex max-h-full w-full flex-col rounded-lg bg-white
+                    md:px-10 md:pt-6 md:pb-10
                     lg:mx-14 lg:w-1/2
                     2xl:w-1/3
                     dark:bg-gray-800 dark:text-white
                 "
             >
-                <div>
-                    <div class="flex items-center justify-between">
+                <div class="flex min-h-0 flex-col">
+                    <div
+                        class="
+                            z-20 flex shrink-0 items-center justify-between bg-white py-4
+                            dark:bg-gray-800
+                        "
+                    >
                         <img
                             class="
                                 w-52
@@ -121,10 +126,18 @@ function getErrorText(): string {
                             </svg>
                         </div>
                     </div>
-                    <LoginSettings v-if="showSettings" />
-                    <LoginLinkForm v-else-if="route.name === 'loginLink'" />
-                    <LoginRegister v-else-if="showLoginRegister" />
-                    <LoginWelcome v-else />
+                    <div
+                        class="
+                            min-h-0 overflow-y-auto
+                            [&>div>:first-child]:mt-0
+                        "
+                        :class="showSettings ? 'pt-2' : 'pt-4'"
+                    >
+                        <LoginSettings v-if="showSettings" />
+                        <LoginLinkForm v-else-if="route.name === 'loginLink'" />
+                        <LoginRegister v-else-if="showLoginRegister" />
+                        <LoginWelcome v-else />
+                    </div>
                 </div>
             </div>
         </div>

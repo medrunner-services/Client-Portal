@@ -145,7 +145,7 @@ function reloadPage() {
                             : 'my-14'
                 "
             />
-            <GlobalFooter v-if="route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem' && route.name !== 'chat-popout'" />
+            <GlobalFooter v-if="!isLoadingPage && route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem' && route.name !== 'chat-popout'" />
         </div>
 
         <NotificationPermissionModal v-if="logicStore.showNotificationPermissionModal" @close="logicStore.showNotificationPermissionModal = false" />
