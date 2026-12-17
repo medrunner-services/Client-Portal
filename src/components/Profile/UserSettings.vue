@@ -212,6 +212,7 @@ async function resetSettings() {
                 shortDateFormatPreference: null,
             });
         }
+        userStore.syncedSettings.presenceEnabled = true;
     }
     catch (error: any) {
         resetSettingsError.value = errorPresentation(error);
@@ -222,7 +223,6 @@ async function resetSettings() {
         userStore.syncedSettings.emergencyUpdateNotification = true;
         userStore.syncedSettings.chatMessageNotification = MessageNotification.ALL;
         userStore.syncedSettings.globalAnalytics = true;
-        userStore.syncedSettings.presenceEnabled = true;
         userStore.syncedSettings.hour12FormatingPreference = undefined;
         userStore.syncedSettings.dateFormatingPreference = DateFormatingSetting.AUTO;
         userStore.syncedSettings.shortDateFormatPreference = false;
