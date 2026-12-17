@@ -1,23 +1,30 @@
 import { HubConnectionState } from "@microsoft/signalr";
 
-import { LocalStorageItems, WSState } from "@/@types/types.ts";
+import { WSState } from "@/@types/types.ts";
 import { useLogicStore } from "@/stores/logicStore.ts";
-import { ws } from "@/utils/medrunnerClient.ts";
+import { api, initializeWebsocket, ws } from "@/utils/medrunnerClient.ts";
 
-export async function restartWebsocket() {
+let reconnect: Promise<void> | undefined;
+
+export function restartWebsocket(): Promise<void> {
+    return reconnect ??= renewSessionAndReconnect().finally(() => {
+        reconnect = undefined;
+    });
+}
+
+async function renewSessionAndReconnect(): Promise<void> {
     const logicStore = useLogicStore();
-
     try {
         logicStore.wsManualReconnect = true;
-
-        await ws.stop();
-        localStorage.removeItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION);
-        await ws.start();
+        await ws?.stop();
+        api.auth.tokenManager.invalidateAccessToken();
+        await api.auth.tokenManager.getAccessToken("Session renewal");
+        if (ws)
+            await ws.start();
+        else
+            await initializeWebsocket();
         if (ws.state === HubConnectionState.Connected)
             logicStore.currentWSState = WSState.HEALTHY;
-    }
-    catch (error) {
-        throw error;
     }
     finally {
         logicStore.wsManualReconnect = false;

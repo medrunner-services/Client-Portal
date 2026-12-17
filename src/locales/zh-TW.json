@@ -330,6 +330,8 @@
     "login_welcomeRegisterLoginReminder": "已經有 Medrunner 帳號？您應該嘗試使用其他 Discord 帳號登入",
     "login_welcomeRegisterLoginReminderLink": "點擊這裡",
     "login_welcomeBackHelperLink": "了解更多Medrunner資訊，請訪問",
+    "login_sessionRenewalFailed": "Your account is linked, but your session could not be renewed. Retry or sign out and sign in again.",
+    "login_retrySession": "Retry session renewal",
     "bugReport_title": "發現了一個 bug?",
     "bugReport_copyUserAgent": "如果您發現任何錯誤，請透過此表單回報，我們將透過您提供的電子郵件進行回信及追查。",
     "navbar_emergency": "緊急情況",

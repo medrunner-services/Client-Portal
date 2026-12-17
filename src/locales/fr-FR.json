@@ -330,6 +330,8 @@
     "login_welcomeRegisterLoginReminder": "Vous avez déjà un compte Medrunner ? Vous devriez essayer de vous connecter avec un autre compte discord",
     "login_welcomeRegisterLoginReminderLink": "ici.",
     "login_welcomeBackHelperLink": "Pour en savoir plus sur Medrunner, consultez le site",
+    "login_sessionRenewalFailed": "Your account is linked, but your session could not be renewed. Retry or sign out and sign in again.",
+    "login_retrySession": "Retry session renewal",
     "bugReport_title": "Vous avez trouvé un bug ?",
     "bugReport_copyUserAgent": "Si vous avez remarqué un bug, veuillez le signaler à l'aide de ce formulaire, nous vous contacterons à l'adresse électronique fournie.",
     "navbar_emergency": "Urgence",
