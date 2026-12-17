@@ -9,18 +9,10 @@ const userStore = useUserStore();
 const { t } = useI18n();
 
 const successRate = computed(() => {
-    const total
-        = Number(userStore.user.clientStats.missions.success)
-            + Number(userStore.user.clientStats.missions.failed)
-            + Number(userStore.user.clientStats.missions.aborted)
-            + Number(userStore.user.clientStats.missions.canceled)
-            + Number(userStore.user.clientStats.missions.serverError)
-            + Number(userStore.user.clientStats.missions.refused);
-    const success = Number(userStore.user.clientStats.missions.success);
-
-    if (total === 0)
-        return 0;
-    else return Math.round((success / total) * 1000) / 10;
+    const stats = userStore.user.clientStats.missions;
+    const success = Number(stats.success);
+    const total = success + Number(stats.failed);
+    return total > 0 ? Math.round((success / total) * 1000) / 10 : null;
 });
 </script>
 
@@ -32,7 +24,7 @@ const successRate = computed(() => {
                 dark:text-white
             "
         >
-            {{ successRate > 0 ? `${successRate}%` : t("home_noData") }}
+            {{ successRate !== null ? `${successRate}%` : t("home_noData") }}
         </p>
         <p
             class="

@@ -99,7 +99,9 @@ const getAssignedTeamsString = computed(() => {
 });
 
 const showSuccessRate = computed(() => {
-    return emergencyStore.trackedEmergency && emergencyStore.trackedEmergency.respondingTeam.staff.length >= 3;
+    const rate = emergencyStore.trackedEmergencyTeamDetails?.aggregatedSuccessRate;
+    return emergencyStore.trackedEmergency && emergencyStore.trackedEmergency.respondingTeam.staff.length >= 3
+        && rate !== null && rate !== undefined && Number(rate) >= 0;
 });
 </script>
 
