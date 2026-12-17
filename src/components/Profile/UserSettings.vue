@@ -182,6 +182,18 @@ function updateDebugLogger(): void {
     }
 }
 
+async function updatePresence() {
+    updateNotificationError.value = "";
+    const enabled = !userStore.syncedSettings.presenceEnabled;
+    userStore.syncedSettings.presenceEnabled = enabled;
+    try {
+        await userStore.setSettings({ presenceEnabled: enabled });
+    }
+    catch (error: unknown) {
+        updateNotificationError.value = errorPresentation(error);
+    }
+}
+
 async function resetSettings() {
     resetSettingsError.value = "";
     isResettingSettings.value = true;
@@ -194,6 +206,7 @@ async function resetSettings() {
                 emergencyUpdateNotification: null,
                 chatMessageNotification: null,
                 globalAnalytics: null,
+                presenceEnabled: null,
                 hour12FormatingPreference: null,
                 dateFormatingPreference: null,
                 shortDateFormatPreference: null,
@@ -209,6 +222,7 @@ async function resetSettings() {
         userStore.syncedSettings.emergencyUpdateNotification = true;
         userStore.syncedSettings.chatMessageNotification = MessageNotification.ALL;
         userStore.syncedSettings.globalAnalytics = true;
+        userStore.syncedSettings.presenceEnabled = true;
         userStore.syncedSettings.hour12FormatingPreference = undefined;
         userStore.syncedSettings.dateFormatingPreference = DateFormatingSetting.AUTO;
         userStore.syncedSettings.shortDateFormatPreference = false;
@@ -394,6 +408,15 @@ async function resetSettings() {
                     @input-click="updateDarkMode()"
                 >
                     {{ t("user_darkModeSetting") }}
+                </GlobalToggle>
+                <GlobalToggle
+                    v-model="userStore.syncedSettings.presenceEnabled"
+                    :helper="t('presence_settingsHelp')"
+                    side="right"
+                    class="mt-4"
+                    @input-click="updatePresence()"
+                >
+                    {{ t("presence_settings") }}
                 </GlobalToggle>
                 <GlobalToggle
                     v-model="userStore.syncedSettings.globalAnalytics"

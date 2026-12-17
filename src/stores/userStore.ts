@@ -24,6 +24,7 @@ export const useUserStore = defineStore("user", () => {
     const isAuthenticated = ref(false);
     const isBlocked = ref(false);
     const syncedSettings = ref<SyncedSettings>({
+        presenceEnabled: true,
         hideEmergencyRulesModal: false,
         globalNotifications: true,
         emergencyUpdateNotification: true,

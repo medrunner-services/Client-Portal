@@ -14,6 +14,7 @@ export enum AlertColors {
 }
 
 export interface SyncedSettings {
+    presenceEnabled: boolean;
     hideEmergencyRulesModal: boolean;
     globalNotifications: boolean;
     emergencyUpdateNotification: boolean;

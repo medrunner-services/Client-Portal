@@ -4,8 +4,9 @@ import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
 import BugReportModal from "@/components/Modals/BugReportModal.vue";
-
 import CodeRedeemModal from "@/components/Modals/CodeRedeemModal.vue";
+
+import PresenceCounters from "@/components/PresenceCounters.vue";
 import { useLogicStore } from "@/stores/logicStore";
 import { useUserStore } from "@/stores/userStore";
 import { getLanguageString } from "@/utils/functions/getStringsFunctions.ts";
@@ -67,6 +68,10 @@ async function changeLanguage(newLocal: string): Promise<void> {
             <RouterLink to="/" class="flex items-center">
                 <img :src="logicStore.medrunnerLogoUrl" class="h-10" alt="Medrunner Logo">
             </RouterLink>
+
+            <div class="mr-4 ml-auto flex items-center">
+                <PresenceCounters />
+            </div>
 
             <div @click="switchNavMenuSate()">
                 <svg

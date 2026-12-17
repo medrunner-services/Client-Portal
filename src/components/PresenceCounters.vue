@@ -1,61 +1,143 @@
 <script setup lang="ts">
-import type { PresenceResult, PresenceScope } from "@medrunner/api-client";
-import { PresenceClient } from "@medrunner/api-client";
-import { computed, onUnmounted, ref, watch } from "vue";
+import { computed, ref, useId } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute } from "vue-router";
-import { useEmergencyStore } from "@/stores/emergencyStore";
-import { useUserStore } from "@/stores/userStore";
-import { api } from "@/utils/medrunnerClient";
+import { usePortalPresence } from "@/utils/portalPresence";
 
-const route = useRoute();
-const userStore = useUserStore();
-const resourceStore = useEmergencyStore();
+const { state, scope } = usePortalPresence();
 const { t } = useI18n();
-const state = ref<PresenceResult>({ available: false, snapshots: [] });
-let client: PresenceClient | undefined;
-const scope = computed<PresenceScope | undefined>(() => {
-    const page = String(route.name ?? "");
-    if (!userStore.isAuthenticated || ["login", "loginLink", "auth", "citizen-id-auth", "404"].includes(page))
-        return undefined;
-    const resourceId = resourceStore.trackedEmergency?.id;
-    if (page === "chat-popout") {
-        const selected = String(route.params.selectedId ?? resourceId ?? "");
-        return selected ? { portal: "Client", page, resourceId: selected } : undefined;
-    }
-    if ((page === "emergency" || page === "missions") && resourceId)
-        return { portal: "Client", page: "emergency", resourceId };
-    return { portal: "Client", page: page === "emergency" ? "emergency-home" : page, resourceId: null };
-});
-watch(scope, (value) => {
-    if (!value) {
-        void client?.stop();
-        client = undefined;
-        state.value = { available: false, snapshots: [] };
-        return;
-    }
-    client ??= new PresenceClient(() => api.websocket.initializePresence(), value => state.value = value);
-    client.setScope(value);
-    client.start();
-}, { immediate: true });
-onUnmounted(() => {
-    void client?.stop();
-});
+const open = ref(false);
+const tooltipId = useId();
+const portal = computed(() => state.value.snapshots.find(snapshot => snapshot.scope.page === "$portal"));
+const rows = computed(() => state.value.snapshots.map(snapshot => ({
+    key: snapshot.scope.page,
+    label: t(snapshot.scope.page === "$portal" ? "presence_portal" : "presence_page"),
+    counts: snapshot.counts,
+})).sort((a, b) => Number(a.key === "$portal") - Number(b.key === "$portal")));
 </script>
 
 <template>
-    <aside
-        v-if="scope" class="
-            flex flex-wrap gap-x-6 gap-y-1 px-4 py-2 text-xs text-gray-600
-            dark:text-gray-300
-        " aria-live="polite"
+    <div
+        v-if="scope" class="relative ml-5 inline-flex" data-testid="presence-counter"
+        @mouseenter="open = true" @mouseleave="open = false" @focusin="open = true" @focusout="open = false"
+        @keydown.esc="open = false"
     >
-        <span v-if="!state.available">{{ t('presence_unavailable') }}</span>
-        <div v-for="snapshot in state.available ? state.snapshots : []" :key="snapshot.scope.page" class="flex flex-wrap gap-x-2">
-            <strong>{{ t(snapshot.scope.page === '$portal' ? 'presence_portal' : 'presence_page') }}: {{ snapshot.counts.total }}</strong>
-            <span>{{ t('presence_active') }}: {{ snapshot.counts.active }}</span>
-            <span>{{ t('presence_idle') }}: {{ snapshot.counts.idle }}</span>
-            <span>{{ t('presence_away') }}: {{ snapshot.counts.away }}</span>
+        <button
+            type="button" class="
+                inline-flex items-center gap-1.5 rounded-sm p-1 text-sm text-gray-600
+                hover:text-gray-900
+                focus-visible:outline-2 focus-visible:outline-offset-4
+                dark:text-gray-300
+                dark:hover:text-white
+            "
+            :aria-label="`${t('presence_portal')}: ${state.available ? portal?.counts.total ?? '—' : t('presence_unavailable')}`"
+            :aria-describedby="open ? tooltipId : undefined"
+            @click="open = true"
+        >
+            <span class="relative inline-flex">
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                    <circle cx="9" cy="8" r="3" />
+                    <path stroke-linecap="round" d="M3 19v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v1" />
+                </svg>
+                <span
+                    v-if="state.available" class="
+                        absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-green-500
+                        motion-safe:animate-pulse
+                    "
+                    data-testid="presence-live" aria-hidden="true"
+                />
+            </span>
+            <span class="min-w-3 text-center tabular-nums" data-testid="presence-total">{{ state.available ? portal?.counts.total ?? '—' : '—' }}</span>
+        </button>
+        <div
+            v-if="open" :id="tooltipId" role="tooltip" class="
+                absolute top-full right-0 z-50 mt-2 w-72 rounded-lg border border-gray-200 bg-white p-3 text-xs font-normal text-gray-700 shadow-lg
+                dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200
+            "
+        >
+            <div class="mb-2 flex items-center justify-between">
+                <span class="font-semibold">{{ t('presence_settings') }}</span>
+                <span
+                    v-if="state.available" class="
+                        inline-flex items-center gap-1 text-green-600
+                        dark:text-green-400
+                    "
+                >
+                    <span
+                        class="
+                            size-1.5 rounded-full bg-green-500
+                            motion-safe:animate-pulse
+                        " aria-hidden="true"
+                    />
+                    {{ t('presence_live') }}
+                </span>
+            </div>
+            <p v-if="!state.available">
+                {{ t('presence_unavailable') }}
+            </p>
+            <table v-else class="w-full text-right tabular-nums">
+                <thead>
+                    <tr class="text-[10px] font-medium">
+                        <th class="pb-1 text-left">
+                            <span class="sr-only">{{ t('presence_total') }}</span>
+                        </th>
+                        <th
+                            class="
+                                pb-1 text-green-600
+                                dark:text-green-400
+                            "
+                        >
+                            {{ t('presence_active') }}
+                        </th>
+                        <th
+                            class="
+                                pb-1 text-yellow-600
+                                dark:text-yellow-300
+                            "
+                        >
+                            {{ t('presence_idle') }}
+                        </th>
+                        <th
+                            class="
+                                pb-1 text-orange-600
+                                dark:text-orange-400
+                            "
+                        >
+                            {{ t('presence_away') }}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="row in rows" :key="row.key" :data-presence-scope="row.key === '$portal' ? 'portal' : 'page'">
+                        <th scope="row" class="py-1 text-left font-normal">
+                            {{ row.label }} <span class="ml-1 font-semibold" data-presence-count="total">{{ row.counts.total }}</span>
+                        </th>
+                        <td
+                            class="
+                                py-1 text-green-600
+                                dark:text-green-400
+                            " data-presence-count="active"
+                        >
+                            {{ row.counts.active }}
+                        </td>
+                        <td
+                            class="
+                                py-1 text-yellow-600
+                                dark:text-yellow-300
+                            " data-presence-count="idle"
+                        >
+                            {{ row.counts.idle }}
+                        </td>
+                        <td
+                            class="
+                                py-1 text-orange-600
+                                dark:text-orange-400
+                            " data-presence-count="away"
+                        >
+                            {{ row.counts.away }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
-    </aside>
+    </div>
 </template>

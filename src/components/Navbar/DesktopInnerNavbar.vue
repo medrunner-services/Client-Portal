@@ -3,10 +3,11 @@ import { PersonType } from "@medrunner/api-client";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
-
 import BugReportModal from "@/components/Modals/BugReportModal.vue";
+
 import CodeRedeemModal from "@/components/Modals/CodeRedeemModal.vue";
 import LanguageDropdown from "@/components/Navbar/LanguageDropdown.vue";
+import PresenceCounters from "@/components/PresenceCounters.vue";
 import { useLogicStore } from "@/stores/logicStore";
 import { useUserStore } from "@/stores/userStore.ts";
 
@@ -82,6 +83,7 @@ const showCodeRedeemModal = ref(false);
             </a>
             <div class="mx-5 h-4 border border-gray-300" />
             <LanguageDropdown />
+            <PresenceCounters />
             <div class="mx-5 h-4 border border-gray-300" />
             <RouterLink to="/profile">
                 <svg

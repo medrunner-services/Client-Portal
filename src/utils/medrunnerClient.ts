@@ -6,10 +6,10 @@ import { debugLogger } from "@/utils/debugLogger";
 export let api: MedrunnerApiClient;
 export let ws: HubConnection;
 
-export function initializeApi() {
+export function initializeApi(baseUrl: string = import.meta.env.VITE_API_URL) {
     api = MedrunnerApiClient.buildClient(
         {
-            baseUrl: import.meta.env.VITE_API_URL,
+            baseUrl,
             cookieAuth: true,
         },
         async () => {},
