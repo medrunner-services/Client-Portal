@@ -10,6 +10,7 @@ import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalTextBox from "@/components/utils/GlobalTextBox.vue";
 import GlobalTextInput from "@/components/utils/GlobalTextInput.vue";
 import { useUserStore } from "@/stores/userStore";
+import { restartWebsocket } from "@/utils/functions/handleWebsocket.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
 
 const { t } = useI18n();
@@ -18,6 +19,7 @@ const router = useRouter();
 const isIdCopied = ref(false);
 const waitingForApi = ref(false);
 const isLoggingOut = ref(false);
+const linked = ref(false);
 const formUsername = ref("");
 const formErrorMessage = ref<ErrorPresentation>("");
 const formErrorHelper = ref<ErrorPresentation>("");
@@ -43,12 +45,18 @@ async function submittingLinkForm(): Promise<void> {
     formErrorHelper.value = "";
 
     try {
-        userStore.user = await userStore.linkUser(formUsername.value);
-
+        if (!linked.value) {
+            userStore.user = await userStore.linkUser(formUsername.value);
+            linked.value = true;
+        }
+        await restartWebsocket();
         await router.push("/");
     }
     catch (error: any) {
-        if (error.statusCode === 403) {
+        if (linked.value) {
+            formErrorMessage.value = errorPresentation(error, t("login_sessionRenewalFailed"));
+        }
+        else if (error.statusCode === 403) {
             formErrorMessage.value = errorPresentation(error, t("error_noIdRsiBio"));
             formErrorHelper.value = t("error_noIdRsiBioHelper");
         }
@@ -136,7 +144,7 @@ async function disconnectUser(): Promise<void> {
                 v-model="formUsername"
                 :label="t('login_starCitizenUsername')"
                 :placeholder="t('login_username')"
-                :disabled="waitingForApi"
+                :disabled="waitingForApi || linked"
                 :required="true"
             />
             <p
@@ -156,7 +164,7 @@ async function disconnectUser(): Promise<void> {
                 >{{ t("login_termsOfService").split("~")[1] }}.</a>
             </p>
             <GlobalButton class="mt-4 w-full" :submit="true" :loading="waitingForApi" size="full">
-                {{ t("login_verify") }}
+                {{ t(linked ? "login_retrySession" : "login_verify") }}
             </GlobalButton>
 
             <GlobalButton size="full" class="mt-4" icon="logout" type="secondary" :loading="isLoggingOut" @click="disconnectUser()">
