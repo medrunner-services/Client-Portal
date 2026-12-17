@@ -8,3 +8,4 @@ allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
   - '@medrunner/api-client@0.7.0-beta.26 || 0.7.0-beta.30 || 0.7.0-dev.3 || 0.7.0 || 0.7.0-dev.14'
+  - '@medrunner/api-client@1.0.0-dev.1'
