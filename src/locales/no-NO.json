@@ -443,5 +443,11 @@
     "diagnostics_copy": "Kopier ID",
     "diagnostics_copied": "Kopiert",
     "diagnostics_copyFailed": "Kunne ikke kopiere. Velg og kopier ID-en.",
-    "diagnostics_dismiss": "Lukk feilmelding"
+    "diagnostics_dismiss": "Lukk feilmelding",
+    "presence_page": "On this page",
+    "presence_portal": "In this portal",
+    "presence_active": "Active",
+    "presence_idle": "Idle",
+    "presence_away": "Away",
+    "presence_unavailable": "Presence unavailable"
 }

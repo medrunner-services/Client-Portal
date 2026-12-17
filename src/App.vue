@@ -10,6 +10,7 @@ import NotificationPermissionModal from "@/components/Modals/NotificationPermiss
 import WarningNoContactModal from "@/components/Modals/WarningNoContactModal.vue";
 import AlertBanner from "@/components/Navbar/AlertBanner.vue";
 import NavbarContainer from "@/components/Navbar/NavbarContainer.vue";
+import PresenceCounters from "@/components/PresenceCounters.vue";
 import GlobalAlert from "@/components/utils/GlobalAlert.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalLoader from "@/components/utils/GlobalLoader.vue";
@@ -74,6 +75,7 @@ function reloadPage() {
 
 <template>
     <GlobalRuntimeError />
+    <PresenceCounters />
     <div>
         <GlobalAlert v-if="alertStore.showAlert" />
 

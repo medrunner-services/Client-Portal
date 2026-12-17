@@ -3,7 +3,7 @@
     "type": "module",
     "version": "2.10.0",
     "private": false,
-    "packageManager": "pnpm@11.5.1",
+    "packageManager": "pnpm@11.21.0",
     "scripts": {
         "dev": "vite",
         "dev-network": "vite --host --mode development-network",
@@ -24,7 +24,7 @@
     "dependencies": {
         "@elastic/apm-rum-vue": "2.1.14",
         "@intlify/unplugin-vue-i18n": "11.2.9",
-        "@medrunner/api-client": "1.0.0-dev.1",
+        "@medrunner/api-client": "git+https://github.com/medrunner-services/api-client-ts.git#4abe775a88f31097ef332b948e4c2047e8eeda18",
         "@tailwindcss/vite": "4.3.0",
         "@vueform/multiselect": "2.6.11",
         "autosize": "6.0.1",

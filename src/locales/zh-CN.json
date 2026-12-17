@@ -443,5 +443,11 @@
     "diagnostics_copy": "复制 ID",
     "diagnostics_copied": "已复制",
     "diagnostics_copyFailed": "无法复制。请选择并复制 ID。",
-    "diagnostics_dismiss": "关闭错误"
+    "diagnostics_dismiss": "关闭错误",
+    "presence_page": "On this page",
+    "presence_portal": "In this portal",
+    "presence_active": "Active",
+    "presence_idle": "Idle",
+    "presence_away": "Away",
+    "presence_unavailable": "Presence unavailable"
 }

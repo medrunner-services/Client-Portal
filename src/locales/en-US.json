@@ -443,5 +443,11 @@
     "diagnostics_copy": "Copy ID",
     "diagnostics_copied": "Copied",
     "diagnostics_copyFailed": "Could not copy. Select and copy the ID.",
-    "diagnostics_dismiss": "Dismiss error"
+    "diagnostics_dismiss": "Dismiss error",
+    "presence_page": "On this page",
+    "presence_portal": "In this portal",
+    "presence_active": "Active",
+    "presence_idle": "Idle",
+    "presence_away": "Away",
+    "presence_unavailable": "Presence unavailable"
 }
