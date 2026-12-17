@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@medrunner/api-client': git+https://github.com/medrunner-services/api-client-ts.git#4abe775a88f31097ef332b948e4c2047e8eeda18
+  '@medrunner/api-client': git+https://github.com/medrunner-services/api-client-ts.git#6bfde6a2df9196a88bc09ccc2519407b1e33c7fd
 
 importers:
 
@@ -18,8 +18,8 @@ importers:
         specifier: 11.2.9
         version: 11.2.9(@vue/compiler-dom@3.5.47)(supports-color@7.2.0)(vite@8.1.6(@types/node@24.12.4)(jiti@2.6.1)(yaml@2.9.0))(vue-i18n@11.4.22(vue@3.5.47(typescript@6.0.3)))(vue@3.5.47(typescript@6.0.3))
       '@medrunner/api-client':
-        specifier: git+https://github.com/medrunner-services/api-client-ts.git#4abe775a88f31097ef332b948e4c2047e8eeda18
-        version: https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/4abe775a88f31097ef332b948e4c2047e8eeda18(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        specifier: git+https://github.com/medrunner-services/api-client-ts.git#6bfde6a2df9196a88bc09ccc2519407b1e33c7fd
+        version: https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/6bfde6a2df9196a88bc09ccc2519407b1e33c7fd(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@tailwindcss/vite':
         specifier: 4.3.0
         version: 4.3.0(vite@8.1.6(@types/node@24.12.4)(jiti@2.6.1)(yaml@2.9.0))
@@ -630,8 +630,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/4abe775a88f31097ef332b948e4c2047e8eeda18':
-    resolution: {gitHosted: true, integrity: sha512-YKpIatcNAbZM+jitjQK45XPQmOoIvuaIlGwC39slUbqWcXsfPA3C7WJ8fmD4z0y/GhM4XcU3eYlNxZUQVbp5pQ==, tarball: https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/4abe775a88f31097ef332b948e4c2047e8eeda18}
+  '@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/6bfde6a2df9196a88bc09ccc2519407b1e33c7fd':
+    resolution: {gitHosted: true, integrity: sha512-LWve5t1rrDrUKqqoywaypD5habbJpHFrxLs3bnvWhmGmibQ9cR9IaUYMockCQMloOc00V8rcHoIYMIqC5KKOdw==, tarball: https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/6bfde6a2df9196a88bc09ccc2519407b1e33c7fd}
     version: 0.7.0-dev.3
 
   '@microsoft/signalr@10.0.11':
@@ -3547,7 +3547,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/4abe775a88f31097ef332b948e4c2047e8eeda18(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/6bfde6a2df9196a88bc09ccc2519407b1e33c7fd(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
       '@microsoft/signalr': 10.0.11
       '@opentelemetry/api': 1.9.0

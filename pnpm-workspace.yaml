@@ -6,11 +6,11 @@ allowBuilds:
   "wrangler": true
   "workerd": true
   "sharp": true
-  "@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/4abe775a88f31097ef332b948e4c2047e8eeda18": true
+  "@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/6bfde6a2df9196a88bc09ccc2519407b1e33c7fd": true
   '@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/2d6f789e1b5ff0db1f1806b7284971c081a13075': set this to true or false
   '@medrunner/api-client@https://codeload.github.com/medrunner-services/api-client-ts/tar.gz/3c3ef302d46b6810bfc2a6985bf370b1f796a0f0': set this to true or false
 minimumReleaseAgeExclude:
   - '@medrunner/api-client@0.7.0-beta.26 || 0.7.0-beta.30 || 0.7.0-dev.3 || 0.7.0 || 0.7.0-dev.14 || 1.0.0-dev.1'
 
 overrides:
-  "@medrunner/api-client": "git+https://github.com/medrunner-services/api-client-ts.git#4abe775a88f31097ef332b948e4c2047e8eeda18"
+  "@medrunner/api-client": "git+https://github.com/medrunner-services/api-client-ts.git#6bfde6a2df9196a88bc09ccc2519407b1e33c7fd"
