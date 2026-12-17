@@ -142,6 +142,11 @@ jobs:
           VERSION: ${{ needs.deploy.outputs.version }}
         run: |
           node --input-type=module <<'NODE'
+          function fail(message) {
+            console.log('::warning::' + message);
+            throw new Error(message);
+          }
+
           async function notify() {
             const credential = process.env.AUTOMATION_DEPLOY || (
               process.env.IS_PRODUCTION === 'true'
@@ -153,8 +158,13 @@ jobs:
               return;
             }
 
-            const url = new URL('/automation/deploy', process.env.API_URL);
-            if (url.protocol !== 'https:') throw new Error('Notification API must use HTTPS');
+            let url;
+            try {
+              url = new URL('/automation/deploy', process.env.API_URL);
+            } catch {
+              fail('API notification failed: API_URL must be a valid HTTPS URL');
+            }
+            if (url.protocol !== 'https:') fail('API notification failed: API_URL must use HTTPS');
             url.search = new URLSearchParams({
               secret: credential,
               client: '1',
@@ -170,10 +180,16 @@ jobs:
                 signal: AbortSignal.timeout(10000),
               });
             } catch {
-              throw new Error('API notification request failed');
+              fail('API notification request failed: connection error or 10-second timeout');
             }
 
-            if (!response.ok) throw new Error('API notification failed (HTTP ' + response.status + ')');
+            if (!response.ok) {
+              const hint = response.status === 401
+                ? ': ensure the selected AUTOMATION_DEPLOY secret matches the API Deployment__Secret'
+                : '';
+              fail('API notification failed (HTTP ' + response.status + ')' + hint);
+            }
+            console.log('::notice::API deployment notification accepted (HTTP ' + response.status + ')');
           }
 
           await notify();
