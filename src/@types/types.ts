@@ -1,4 +1,4 @@
-import type { ChatMessage, MissionStatus } from "@medrunner/api-client";
+import type { HttpModels, MissionStatus } from "@medrunner/api-sdk";
 
 export enum MessageNotification {
     ALL,
@@ -82,11 +82,11 @@ export enum DateFormatingSetting {
     MDY,
 }
 
-export interface LocalChatMessage extends ChatMessage {
+export interface LocalChatMessage extends HttpModels.ChatMessage {
     local: boolean;
     error: boolean;
 }
 
-export type TrackedChatMessageItem = LocalChatMessage | ChatMessage;
+export type TrackedChatMessageItem = LocalChatMessage | HttpModels.ChatMessage;
 
-export type HistoryFilterStatus = MissionStatus.SUCCESS | MissionStatus.FAILED | MissionStatus.SERVER_ERROR | MissionStatus.ABORTED | MissionStatus.REFUSED | MissionStatus.NO_CONTACT | MissionStatus.CANCELED;
+export type HistoryFilterStatus = typeof MissionStatus.Success | typeof MissionStatus.Failed | typeof MissionStatus.ServerError | typeof MissionStatus.Aborted | typeof MissionStatus.Refused | typeof MissionStatus.NoContact | typeof MissionStatus.Canceled;

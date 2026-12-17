@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ApiToken } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 import { ref } from "vue";
@@ -12,7 +12,7 @@ import { useUserStore } from "@/stores/userStore";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
 
 export interface Props {
-    token: ApiToken;
+    token: HttpModels.ApiToken;
 }
 const props = defineProps<Props>();
 const emit = defineEmits(["tokenDeleted", "close"]);

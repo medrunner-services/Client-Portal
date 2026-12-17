@@ -1,32 +1,11 @@
-import type { WebSocketMessage } from "@/@types/types.ts";
+import type { DecodedHubContracts } from "@medrunner/api-sdk";
 
-export type EmergencyEventName = "EmergencyCreate" | "EmergencyUpdate";
-export type EmergencyEventHandler = (message: WebSocketMessage) => void | Promise<void>;
-
-/** The subset of the SignalR connection needed to own an emergency-event subscription. */
-export interface EmergencyEventConnection {
-    on: (eventName: EmergencyEventName, handler: EmergencyEventHandler) => void;
-    off: (eventName: EmergencyEventName, handler: EmergencyEventHandler) => void;
-}
-
-/**
- * Registers the two emergency handlers and returns their exact inverse operation.
- *
- * SignalR removes a handler by function identity, so this keeps navigation cleanup from
- * accidentally leaving a previous component instance subscribed.
- */
-export function subscribeToEmergencyEvents(
-    connection: EmergencyEventConnection,
-    handlers: {
-        onCreate: EmergencyEventHandler;
-        onUpdate: EmergencyEventHandler;
-    },
-): () => void {
-    connection.on("EmergencyCreate", handlers.onCreate);
-    connection.on("EmergencyUpdate", handlers.onUpdate);
-
-    return () => {
-        connection.off("EmergencyCreate", handlers.onCreate);
-        connection.off("EmergencyUpdate", handlers.onUpdate);
-    };
+export type EmergencyEventHandler = DecodedHubContracts.IEmergencyReceiver["emergencyCreate"];
+export type EmergencyEventRegistrar = (receiver: Partial<DecodedHubContracts.IEmergencyReceiver>) => () => void;
+/** Own a pair of decoded notifications through the SDK session registration. */
+export function subscribeToEmergencyEvents(register: EmergencyEventRegistrar, handlers: {
+    onCreate: EmergencyEventHandler;
+    onUpdate: EmergencyEventHandler;
+}): () => void {
+    return register({ emergencyCreate: handlers.onCreate, emergencyUpdate: handlers.onUpdate });
 }

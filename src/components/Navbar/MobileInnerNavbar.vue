@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PersonType } from "@medrunner/api-client";
+import { PersonType } from "@medrunner/api-sdk";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
@@ -167,13 +167,13 @@ async function changeLanguage(newLocal: string): Promise<void> {
                         {{ t("navbar_reportBug") }}
                     </p>
                     <div
-                        v-if="userStore.user.personType === PersonType.STAFF" class="
+                        v-if="userStore.user.personType === PersonType.Staff" class="
                             border border-gray-100
                             dark:border-gray-700
                         "
                     />
                     <a
-                        v-if="userStore.user.personType === PersonType.STAFF"
+                        v-if="userStore.user.personType === PersonType.Staff"
                         :href="logicStore.medrunnerStaffPortalUrl"
                         target="_blank"
                         :title="t('navbar_staffPortal')"

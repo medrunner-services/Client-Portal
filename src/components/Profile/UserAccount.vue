@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 
-import { CodeType, PersonType } from "@medrunner/api-client";
+import { CodeType, PersonType } from "@medrunner/api-sdk";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRouter } from "vue-router";
@@ -30,10 +30,10 @@ const displayDeleteAccountModal = ref(false);
 const userBadges = ref<{ name: string; icon: string }[]>([]);
 
 onMounted(() => {
-    if (userStore.redeemedCodes.some(code => code.type === CodeType.CITIZEN_CON_2954)) {
+    if (userStore.redeemedCodes.some(code => code.type === CodeType.CitizenCon2954)) {
         userBadges.value.push({ name: "CitizenCon 2954", icon: "/icons/badges/CitizenCon2954.svg" });
     }
-    if (userStore.user.personType === PersonType.STAFF) {
+    if (userStore.user.personType === PersonType.Staff) {
         userBadges.value.push({ name: "Medrunner", icon: "/images/medrunner-logo-square.webp" });
     }
 });
@@ -127,7 +127,7 @@ const isInvalidRSIHandle = computed(() => {
                     />
                     <div class="lg:flex lg:items-end">
                         <GlobalButton
-                            v-if="userStore.user.personType === PersonType.CLIENT"
+                            v-if="userStore.user.personType === PersonType.Client"
                             size="full"
                             :icon="isEditingUsername ? undefined : 'pencil'"
                             :loading="isUpdatingUsername"
@@ -247,7 +247,7 @@ const isInvalidRSIHandle = computed(() => {
                         ml-auto w-full
                         lg:w-fit
                     "
-                    :disabled="userStore.user.personType !== PersonType.CLIENT"
+                    :disabled="userStore.user.personType !== PersonType.Client"
                     :title="userStore.user.personType ? t('user_deleteAccountButtonTitle') : null"
                     size="full"
                     @click="displayDeleteAccountModal = true"

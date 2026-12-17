@@ -23,10 +23,10 @@ const linked = ref(false);
 const formUsername = ref("");
 const formErrorMessage = ref<ErrorPresentation>("");
 const formErrorHelper = ref<ErrorPresentation>("");
-const userId = userStore.user.id;
+const userId = userStore.user.id ?? "";
 
 async function copyId(): Promise<void> {
-    await navigator.clipboard.writeText(userStore.user.id);
+    await navigator.clipboard.writeText(userStore.user.id ?? "");
     isIdCopied.value = true;
 }
 

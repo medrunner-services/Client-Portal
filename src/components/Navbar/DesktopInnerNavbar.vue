@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PersonType } from "@medrunner/api-client";
+import { PersonType } from "@medrunner/api-sdk";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink } from "vue-router";
@@ -51,9 +51,9 @@ const showCodeRedeemModal = ref(false);
             >
                 {{ t("navbar_reportBug") }}
             </p>
-            <div v-if="userStore.user.personType === PersonType.STAFF" class="mx-5 h-4 border border-gray-300" />
+            <div v-if="userStore.user.personType === PersonType.Staff" class="mx-5 h-4 border border-gray-300" />
             <a
-                v-if="userStore.user.personType === PersonType.STAFF"
+                v-if="userStore.user.personType === PersonType.Staff"
                 :href="logicStore.medrunnerStaffPortalUrl"
                 target="_blank"
                 :title="t('navbar_staffPortal')"

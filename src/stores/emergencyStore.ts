@@ -1,24 +1,18 @@
-import type {
-    CancellationReason,
-    ChatMessage,
-    ChatMessageRequest,
-    CreateEmergencyRequest,
-    Emergency,
-    PaginatedResponse,
-    ResponseRating,
-    TeamDetailsResponse,
-} from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 import type { TrackedChatMessageItem } from "@/@types/types.ts";
-import { defineStore } from "pinia";
+import type { Page } from "@/utils/functions/apiResponseFunctions";
 
+import { defineStore } from "pinia";
 import { ref } from "vue";
+
+import { normalizePage, requireBody } from "@/utils/functions/apiResponseFunctions";
 import { createEventRefresh } from "@/utils/functions/eventRefreshFunctions.ts";
 import { api } from "@/utils/medrunnerClient";
 
 export const useEmergencyStore = defineStore("emergency", () => {
-    const trackedEmergency = ref<Emergency>();
+    const trackedEmergency = ref<HttpModels.Emergency>();
     const trackedEmergencyMessages = ref<TrackedChatMessageItem[]>([]);
-    const trackedEmergencyTeamDetails = ref<TeamDetailsResponse>();
+    const trackedEmergencyTeamDetails = ref<HttpModels.TeamDetails>();
     const isTrackedEmergencyCanceled = ref(false);
 
     function resetTrackedEmergency(): void {
@@ -27,116 +21,65 @@ export const useEmergencyStore = defineStore("emergency", () => {
         isTrackedEmergencyCanceled.value = false;
     }
 
-    async function fetchEmergency(id: string): Promise<Emergency> {
-        const response = await api.emergency.getEmergency(id);
+    async function fetchEmergency(id: string | null | undefined): Promise<HttpModels.Emergency> {
+        const response = await api.emergency.byEmergencyId(requireBody(id)).get();
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
     // Websocket events for one emergency can arrive through more than one delivery path.
     const refreshEmergencyForEvent = createEventRefresh(fetchEmergency);
 
-    async function fetchEmergencies(ids: string[]): Promise<Emergency[]> {
-        const response = await api.emergency.getEmergencies(ids);
+    async function fetchEmergencies(ids: string[]): Promise<HttpModels.Emergency[]> {
+        const response = await api.emergency.bulk.get({ queryParameters: { id: ids } });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function fetchEmergencyTeamDetail(id: string): Promise<TeamDetailsResponse> {
-        const response = await api.emergency.teamDetails(id);
+    async function fetchEmergencyTeamDetail(id: string | null | undefined): Promise<HttpModels.TeamDetails> {
+        const response = await api.emergency.byEmergencyId(requireBody(id)).teamDetails.get();
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function createEmergency(emergency: CreateEmergencyRequest): Promise<Emergency> {
-        const response = await api.emergency.createEmergency(emergency);
+    async function createEmergency(emergency: HttpModels.NewEmergencyRequest): Promise<HttpModels.Emergency> {
+        const response = await api.emergency.post(emergency);
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function cancelEmergency(id: string, reason: CancellationReason): Promise<void> {
-        const response = await api.emergency.cancelEmergencyWithReason(id, reason);
-
-        if (!response.success) {
-            throw response;
-        }
+    async function cancelEmergency(id: string | null | undefined, reason: number): Promise<void> {
+        await api.emergency.byEmergencyId(requireBody(id)).cancelWithReason.post({ reason });
     }
 
-    async function rateCompletedEmergency(id: string, rating: ResponseRating, remarks?: string): Promise<void> {
-        const response = await api.emergency.rateServices(id, rating, remarks);
-
-        if (!response.success) {
-            throw response;
-        }
+    async function rateCompletedEmergency(id: string | null | undefined, rating: number, remarks?: string): Promise<void> {
+        await api.emergency.byEmergencyId(requireBody(id)).rate.post({ rating, remarks });
     }
 
-    async function fetchChatMessage(id: string): Promise<ChatMessage> {
-        const response = await api.chatMessage.getMessage(id);
+    async function fetchChatMessage(id: string | null | undefined): Promise<HttpModels.ChatMessage> {
+        const response = await api.chatMessage.byId(requireBody(id)).get();
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function sendEmergencyMessage(chatMessageRequest: ChatMessageRequest): Promise<ChatMessage> {
-        const response = await api.chatMessage.sendMessage(chatMessageRequest);
+    async function sendEmergencyMessage(chatMessageRequest: HttpModels.NewMessageRequest): Promise<HttpModels.ChatMessage> {
+        const response = await api.chatMessage.post(chatMessageRequest);
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function updateEmergencyMessage(id: string, contents: string): Promise<void> {
-        const response = await api.chatMessage.updateMessage(id, contents);
-
-        if (!response.success) {
-            throw response;
-        }
+    async function updateEmergencyMessage(id: string | null | undefined, contents: string): Promise<void> {
+        await api.chatMessage.byId(requireBody(id)).put({ contents });
     }
 
-    async function deleteEmergencyMessage(id: string): Promise<void> {
-        const response = await api.chatMessage.deleteMessage(id);
-
-        if (!response.success) {
-            throw response;
-        }
+    async function deleteEmergencyMessage(id: string | null | undefined): Promise<void> {
+        await api.chatMessage.byId(requireBody(id)).delete();
     }
 
-    async function fetchChatHistory(id: string, token?: string): Promise<PaginatedResponse<ChatMessage>> {
-        const response = await api.chatMessage.getMessageHistory(id, 50, token);
+    async function fetchChatHistory(id: string | null | undefined, token?: string): Promise<Page<HttpModels.ChatMessage>> {
+        const response = await api.chatMessage.conversation.byEmergencyId(requireBody(id)).get({ queryParameters: { limit: 50, paginationToken: token } });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return normalizePage(response);
     }
 
     return {

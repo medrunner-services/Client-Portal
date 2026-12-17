@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ApiToken } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -16,7 +16,7 @@ const emit = defineEmits(["tokenDeleted"]);
 const { t } = useI18n();
 
 export interface Props {
-    token: ApiToken;
+    token: HttpModels.ApiToken;
     parentDiv: HTMLDivElement | null;
 }
 const displayDeleteTokenModal = ref(false);

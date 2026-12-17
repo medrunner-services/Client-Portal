@@ -1,5 +1,5 @@
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { ApiFailureError } from "@medrunner/api-client";
+import { ApiFailure } from "@medrunner/api-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp, reactive } from "vue";
 import { createI18n } from "vue-i18n";
@@ -22,7 +22,7 @@ afterEach(() => {
 
 describe("structured error presentation", () => {
     it("preserves a request ID through custom message mapping and Vue proxies", () => {
-        const error = reactive({ success: false, statusCode: 409, requestId: "server-attempt", problemDetails: { title: "Conflict" } });
+        const error = reactive({ success: false, status: 409, requestId: "server-attempt", problemDetails: { title: "Conflict" } });
         const displayed = errorPresentation(error, "Choose another option");
         expect(displayed).toEqual({ message: "Choose another option (409)", diagnostic: { kind: "request", id: "server-attempt" } });
     });
@@ -51,7 +51,7 @@ describe("structured error presentation", () => {
         presentFailure(new Error("hidden"), "Disabled");
         expect(report).not.toHaveBeenCalled();
         consent = true;
-        const shown = presentFailure({ failureKind: "transport" }, "Connection lost");
+        const shown = presentFailure({ kind: "transport" }, "Connection lost");
         expect(shown).toHaveProperty("diagnostic.kind", "frontend");
         const id = typeof shown === "string" ? undefined : shown.diagnostic?.id;
         expect(report).toHaveBeenCalledWith(expect.objectContaining({ id, classification: "transport", portal: "test-portal", version: "test-version" }));
@@ -72,8 +72,8 @@ describe("structured error presentation", () => {
             presentFailure({}, "Friendly");
         expect(frontendDiagnosticRecords()).toHaveLength(100);
         const previous = frontendDiagnosticRecords();
-        expect(presentFailure({ failureKind: "cancelled" }, "Cancelled")).toBe("");
-        expect(presentFailure(new ApiFailureError({ success: false, failureKind: "cancelled" }), "Cancelled")).toBe("");
+        expect(presentFailure({ kind: "cancelled" }, "Cancelled")).toBe("");
+        expect(presentFailure(new ApiFailure("cancelled", "Test"), "Cancelled")).toBe("");
         expect(presentFailure({ name: "AbortError" }, "Cancelled")).toBe("");
         expect(frontendDiagnosticRecords()).toEqual(previous);
     });
@@ -146,14 +146,14 @@ describe("oAuth response and redirect diagnostics", () => {
             status: 401,
             headers: { "X-Request-ID": "header-id", "Content-Type": "application/problem+json" },
         }));
-        expect(failure).toMatchObject({ requestId: "header-id", requestIdMismatch: true, statusCode: 401, problemDetails: { errorCode: 2 } });
+        expect(failure).toMatchObject({ requestId: "header-id", requestIdMismatch: true, status: 401, problemDetails: { errorCode: 2 } });
         expect(authDiagnosticState(failure)).toEqual({ loginDiagnostic: { kind: "request", id: "header-id" } });
     });
 
     it("preserves actual status and identity when a token success body is contract-invalid", async () => {
         await expect(authTokenGrant(new Response("{}", { status: 200, headers: { "X-Request-ID": "invalid-grant-attempt" } })))
             .rejects
-            .toMatchObject({ statusCode: 200, requestId: "invalid-grant-attempt", response: { failureKind: "contract" } });
+            .toMatchObject({ status: 200, requestId: "invalid-grant-attempt", kind: "contract" });
     });
 
     it("uses a separately labelled frontend fallback for legacy fetch failures", async () => {

@@ -1,4 +1,4 @@
-import { ApiFailureError, normalizeApiFailure } from "@medrunner/api-client";
+import { ApiFailure } from "@medrunner/api-sdk";
 import { HttpError } from "@microsoft/signalr";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -11,17 +11,16 @@ afterEach(() => {
 /** A session the server no longer accepts must read as signed out, not as a startup failure. */
 describe("stale session handling", () => {
     it("recognises a rejected token exchange and a rejected SignalR negotiate", () => {
-        const exchange = new ApiFailureError(normalizeApiFailure(new Error("exchange failed"), { status: 401, headers: {}, data: undefined }));
+        const exchange = new ApiFailure("http", "Auth_ExchangeToken", { status: 401 });
 
         expect(isSessionRejected(exchange)).toBe(true);
-        expect(isSessionRejected(exchange.response)).toBe(true);
         expect(isSessionRejected(new HttpError("Unauthorized", 401))).toBe(true);
     });
 
     it("keeps reporting every other failure", () => {
-        expect(isSessionRejected({ success: false, statusCode: 403 })).toBe(false);
-        expect(isSessionRejected({ success: false, statusCode: 500 })).toBe(false);
-        expect(isSessionRejected({ success: false, statusCode: undefined, failureKind: "transport" })).toBe(false);
+        expect(isSessionRejected({ status: 403 })).toBe(false);
+        expect(isSessionRejected({ status: 500 })).toBe(false);
+        expect(isSessionRejected({ status: undefined, kind: "transport" })).toBe(false);
         expect(isSessionRejected(new Error("401"))).toBe(false);
         expect(isSessionRejected(undefined)).toBe(false);
     });

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { Emergency } from "@medrunner/api-client";
-import { Class, MissionStatus } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
+import { Class, MissionStatus } from "@medrunner/api-sdk";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -19,7 +19,7 @@ import {
 
 const props = defineProps<{
     parentDiv: HTMLDivElement | null;
-    emergency: Emergency;
+    emergency: HttpModels.Emergency;
 }>();
 
 const { t } = useI18n();
@@ -52,18 +52,18 @@ function handleClickOutside(event: MouseEvent) {
     }
 }
 
-function getResponders(responders: any): string {
+function getResponders(responders: HttpModels.Responder[] | null | undefined): string {
     const responderArray = [];
-    for (const responder of responders) {
-        if (responder.class !== Class.LEAD)
+    for (const responder of responders ?? []) {
+        if (responder.classEscaped !== Class.Lead)
             responderArray.push(responder.rsiHandle);
     }
     return responderArray.join(", ");
 }
 
 const teamLeader = computed(() => {
-    if (props.emergency.respondingTeam.staff.length > 0) {
-        const teamLeader = props.emergency.respondingTeam.staff.find(responder => responder.class === Class.LEAD);
+    if ((props.emergency.respondingTeam?.staff?.length ?? 0) > 0) {
+        const teamLeader = props.emergency.respondingTeam?.staff?.find(responder => responder.classEscaped === Class.Lead);
         if (teamLeader)
             return teamLeader.rsiHandle;
         else return "";
@@ -73,8 +73,8 @@ const teamLeader = computed(() => {
     }
 });
 
-async function addTextToClipboard(text: string) {
-    await navigator.clipboard.writeText(text);
+async function addTextToClipboard(text: string | null | undefined) {
+    await navigator.clipboard.writeText(text ?? "");
     isEmergencyIDCopied.value = true;
     setTimeout(() => {
         isEmergencyIDCopied.value = false;
@@ -252,7 +252,7 @@ async function addTextToClipboard(text: string) {
                         <li class="flex items-center">
                             <div class="rounded-full bg-primary-100 p-2 text-primary-600">
                                 <svg
-                                    v-if="props.emergency.status === MissionStatus.SUCCESS"
+                                    v-if="props.emergency.status === MissionStatus.Success"
                                     class="size-3"
                                     aria-hidden="true"
                                     xmlns="http://www.w3.org/2000/svg"
@@ -269,7 +269,7 @@ async function addTextToClipboard(text: string) {
                                 </svg>
                                 <svg
                                     v-else-if="
-                                        [MissionStatus.CREATED, MissionStatus.RECEIVED, MissionStatus.IN_PROGRESS].includes(props.emergency.status)
+                                        (props.emergency.status === MissionStatus.Created || props.emergency.status === MissionStatus.Received || props.emergency.status === MissionStatus.InProgress)
                                     "
                                     class="size-3"
                                     aria-hidden="true"
@@ -445,7 +445,7 @@ async function addTextToClipboard(text: string) {
                 </div>
                 <div class="mt-4 grid w-full gap-4">
                     <div
-                        v-if="props.emergency.respondingTeam.staff.length > 0"
+                        v-if="(props.emergency.respondingTeam?.staff?.length ?? 0) > 0"
                         class="
                             flex w-full flex-col items-start justify-between rounded-lg bg-white p-3 shadow-sm
                             dark:bg-gray-700
@@ -473,7 +473,7 @@ async function addTextToClipboard(text: string) {
                                 dark:text-gray-400
                             "
                         >
-                            {{ getResponders(props.emergency.respondingTeam.staff) }}
+                            {{ getResponders(props.emergency.respondingTeam?.staff) }}
                         </p>
                     </div>
                 </div>
@@ -550,9 +550,9 @@ async function addTextToClipboard(text: string) {
         </div>
 
         <ChatTranscriptModal
-            v-if="showChatTranscriptModal"
+            v-if="showChatTranscriptModal && props.emergency.id"
             :emergency-id="props.emergency.id"
-            :responding-team="props.emergency.respondingTeam.allMembers"
+            :responding-team="props.emergency.respondingTeam?.allMembers ?? []"
             @close="showChatTranscriptModal = false"
         />
     </div>

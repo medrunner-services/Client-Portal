@@ -79,7 +79,7 @@ onMounted(async () => {
                         </div>
 
                         <div v-else-if="userStore.redeemedCodes.length > 0">
-                            <div v-for="code in userStore.redeemedCodes" :key="code.id">
+                            <div v-for="code in userStore.redeemedCodes" :key="code.id ?? undefined">
                                 <div
                                     class="
                                         grid grid-cols-12 items-center border-b p-3

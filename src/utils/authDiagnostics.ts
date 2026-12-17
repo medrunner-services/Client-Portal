@@ -1,30 +1,17 @@
-import { ApiContractError, ApiFailureError, normalizeApiFailure, parseTokenGrant } from "@medrunner/api-client";
+import { decodeTokenResponse, normalizeFailure } from "@medrunner/api-sdk";
 import { presentFailure } from "@/utils/errorDiagnostics";
 
-/** OAuth uses fetch before the SDK is initialized, so retain its received HTTP context explicitly. */
-async function authResponseContext(response: Response) {
-    const headers = Object.fromEntries(response.headers.entries());
-    let data: unknown;
-    try {
-        data = await response.json();
-    }
-    catch { /* Empty and non-JSON errors still retain their response header and status. */ }
-    return { status: response.status, headers, data };
-}
-
+/** OAuth receives a response before the shared session is initialized. */
 export async function authResponseFailure(response: Response) {
-    return normalizeApiFailure(undefined, await authResponseContext(response));
-}
-
-export async function authTokenGrant(response: Response) {
-    const received = await authResponseContext(response);
+    let body: unknown;
     try {
-        return parseTokenGrant(received.data);
+        body = await response.json();
     }
-    catch (error) {
-        const contract = error instanceof ApiContractError ? error : new ApiContractError("auth response", "/", "json");
-        throw new ApiFailureError(normalizeApiFailure<never>(contract, received));
-    }
+    catch { /* Preserve status and headers for empty or non-JSON failures. */ }
+    return normalizeFailure(undefined, { operationId: "Auth_Auth", status: response.status, headers: response.headers, body });
+}
+export async function authTokenGrant(response: Response, operation: "Auth_Auth" | "Auth_Register" = "Auth_Auth") {
+    return decodeTokenResponse(response, operation);
 }
 
 /** Route-scoped state avoids a global last-request ID and never puts diagnostics in the OAuth URL. */

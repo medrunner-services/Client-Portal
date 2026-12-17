@@ -2,7 +2,7 @@ import { HubConnectionState } from "@microsoft/signalr";
 
 import { WSState } from "@/@types/types.ts";
 import { useLogicStore } from "@/stores/logicStore.ts";
-import { api, initializeWebsocket, ws } from "@/utils/medrunnerClient.ts";
+import { credentials, emergencySession, initializeWebsocket, ws } from "@/utils/medrunnerClient.ts";
 
 let reconnect: Promise<void> | undefined;
 
@@ -16,11 +16,11 @@ async function renewSessionAndReconnect(): Promise<void> {
     const logicStore = useLogicStore();
     try {
         logicStore.wsManualReconnect = true;
-        await ws?.stop();
-        api.auth.tokenManager.invalidateAccessToken();
-        await api.auth.tokenManager.getAccessToken("Session renewal");
+        await emergencySession?.stop();
+        credentials.invalidate();
+        await credentials.getCredential("Session renewal");
         if (ws)
-            await ws.start();
+            await emergencySession.start();
         else
             await initializeWebsocket();
         if (ws.state === HubConnectionState.Connected)
@@ -37,7 +37,7 @@ export async function stopWebsocket() {
     try {
         logicStore.wsManualReconnect = true;
 
-        await ws.stop();
+        await emergencySession.dispose();
         await new Promise(resolve => setTimeout(resolve, 2000));
     }
     catch (error) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 
-import { ResponseRating } from "@medrunner/api-client";
+import { Rating } from "@medrunner/api-sdk";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -25,7 +25,7 @@ const { t } = useI18n();
 
 const loadingRatingRequest = ref(false);
 const errorRatingEmergency = ref<ErrorPresentation>("");
-const inputRating = ref<ResponseRating>();
+const inputRating = ref<number>();
 const inputRemarks = ref("");
 
 const isInvalidReason = computed(() => {
@@ -76,8 +76,8 @@ async function rateEmergency() {
                     v-model="inputRating"
                     :options="[
                         { value: undefined, label: t('tracking_selectRating'), hidden: true },
-                        { value: ResponseRating.GOOD, label: t('tracking_good') },
-                        { value: ResponseRating.BAD, label: t('tracking_bad') },
+                        { value: Rating.Good, label: t('tracking_good') },
+                        { value: Rating.Bad, label: t('tracking_bad') },
                     ]"
                     :required="true"
                     :label="t('tracking_ratingTitle')"

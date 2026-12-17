@@ -55,7 +55,7 @@ const showMOTDAlertBanner = computed(() => {
         logicStore.isMOTDBannerVisible
         && messageOfTheDay
         && messageOfTheDay.message
-        && (!dateRange || (now >= new Date(dateRange.startDate) && now <= new Date(dateRange.endDate)))
+        && (!dateRange || (dateRange.startDate && dateRange.endDate && now >= dateRange.startDate && now <= dateRange.endDate))
     );
 });
 
@@ -117,7 +117,7 @@ function reloadPage() {
 
             <AlertBanner
                 v-if="route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem' && route.name !== 'chat-popout' && showMOTDAlertBanner"
-                :message="logicStore!.medrunnerSettings!.messageOfTheDay!.message"
+                :message="logicStore.medrunnerSettings?.messageOfTheDay?.message ?? ''"
                 :show-button="true"
                 :button-function="
                     () => {

@@ -9,11 +9,12 @@ import { LocalStorageItems } from "@/@types/types.ts";
  * the SignalR negotiate and the `/auth/exchange` renewal all fail with 401. That is an ordinary
  * signed-out state, not an initialization fault, and must not surface as an error banner.
  *
- * Works for the SDK's response objects and `ApiFailureError` as well as SignalR's `HttpError`,
- * which all expose `statusCode`.
+ * Works for SDK ApiFailure.status and SignalR HttpError.statusCode.
  */
 export function isSessionRejected(error: unknown): boolean {
-    return typeof error === "object" && error !== null && (error as { statusCode?: unknown }).statusCode === 401;
+    if (typeof error !== "object" || error === null)
+        return false;
+    return ("status" in error && error.status === 401) || ("statusCode" in error && error.statusCode === 401);
 }
 
 /**

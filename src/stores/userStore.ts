@@ -1,26 +1,19 @@
-import type {
-    ApiToken,
-    BlockedStatus,
-    ClientHistory,
-    Emergency,
-    MissionStatus,
-    PaginatedResponse,
-    Person,
-    PromotionalCode,
-    TokenScope,
-} from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 import type { SyncedSettings } from "@/@types/types.ts";
-import { defineStore } from "pinia";
+import type { Page } from "@/utils/functions/apiResponseFunctions";
 
+import { defineStore } from "pinia";
 import { computed, ref } from "vue";
+
 import { DateFormatingSetting, LocalStorageItems, MessageNotification } from "@/@types/types.ts";
+import { normalizePage, requireBody } from "@/utils/functions/apiResponseFunctions";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
-import { api } from "@/utils/medrunnerClient";
+import { api, apiAdapter } from "@/utils/medrunnerClient";
 
 const rsiUsernameRegex = /.*\/citizens\/([^/]+).*/;
 
 export const useUserStore = defineStore("user", () => {
-    const user = ref<Person>({} as Person);
+    const user = ref<HttpModels.Person>({});
     const isAuthenticated = ref(false);
     const isBlocked = ref(false);
     const syncedSettings = ref<SyncedSettings>({
@@ -36,118 +29,88 @@ export const useUserStore = defineStore("user", () => {
         dateFormatingPreference: DateFormatingSetting.AUTO,
         shortDateFormatPreference: false,
     });
-    const redeemedCodes = ref<PromotionalCode[]>([]);
+    const redeemedCodes = ref<HttpModels.RedeemableCode[]>([]);
 
-    const totalNumberOfEmergencies = computed(() => {
-        if (isAuthenticated.value === true) {
-            return Object.values(user.value.clientStats.missions).reduce<number>((acc, value) => acc + Number(value), 0);
-        }
-        else {
-            return 0;
-        }
+    const missionCounts = computed(() => {
+        const stats = user.value.clientStats?.missions;
+        return {
+            success: stats?.success ?? 0,
+            failed: stats?.failed ?? 0,
+            noContact: stats?.noContact ?? 0,
+            refused: stats?.refused ?? 0,
+            aborted: stats?.aborted ?? 0,
+            serverError: stats?.serverError ?? 0,
+            canceled: stats?.canceled ?? 0,
+        };
     });
+    const totalNumberOfEmergencies = computed(() => isAuthenticated.value
+        ? Object.values(missionCounts.value).reduce((sum, count) => sum + count, 0)
+        : 0);
 
     async function disconnectUser(): Promise<void> {
         try {
-            await api.auth.signOut();
-            // We do not want to wait for the socket to stop
-            void stopWebsocket();
-            localStorage.removeItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION);
-            localStorage.removeItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
+            // Kiota requires a model argument even though cookie sign-out permits an absent body.
+            const request = api.auth.signOut.toPostRequestInformation({});
+            request.content = undefined;
+            await apiAdapter.sendNoResponseContent(request, undefined);
         }
         finally {
             isAuthenticated.value = false;
+            localStorage.removeItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION);
+            localStorage.removeItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
+            void stopWebsocket();
         }
     }
 
-    async function linkUser(username: string): Promise<Person> {
+    async function linkUser(username: string): Promise<HttpModels.Person> {
         let linkUsername = username;
         if (username.includes("https://robertsspaceindustries.com/citizens/")) {
             linkUsername = username.replace(rsiUsernameRegex, "$1");
         }
 
-        const response = await api.client.linkClient(linkUsername);
+        const response = await api.client.link.post({ rsiHandle: linkUsername });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function fetchUser(): Promise<Person> {
+    async function fetchUser(): Promise<HttpModels.Person> {
         const response = await api.client.get();
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function fetchUserBlocklistStatus(): Promise<BlockedStatus> {
-        const response = await api.client.getBlockedStatus();
+    async function fetchUserBlocklistStatus(): Promise<HttpModels.BlockedResponse> {
+        const response = await api.client.blocked.get();
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function fetchUserEmergencyHistory(limit: number, paginationToken?: string): Promise<PaginatedResponse<ClientHistory>> {
-        const response = await api.client.getHistory(limit, paginationToken);
+    async function fetchUserEmergencyHistory(limit: number, paginationToken?: string): Promise<Page<HttpModels.ClientRecord>> {
+        const response = await api.client.history.get({ queryParameters: { limit, paginationToken } });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return normalizePage(response);
     }
 
-    async function fetchUserClientEmergencyHistory(limit: number = 20, paginationToken?: string, ascending?: boolean, status?: MissionStatus[], startDate?: string, endDate?: string, hasAar?: boolean, hasFeedback?: boolean): Promise<PaginatedResponse<Emergency>> {
-        const response = await api.emergency.getClientEmergencies(status, startDate, endDate, ascending, limit, paginationToken, hasAar, hasFeedback);
+    async function fetchUserClientEmergencyHistory(limit: number = 20, paginationToken?: string, ascending?: boolean, status?: number[], startDate?: string, endDate?: string, hasAar?: boolean, hasFeedback?: boolean): Promise<Page<HttpModels.Emergency>> {
+        const response = await api.emergency.client.get({ queryParameters: { status, after: startDate ? new Date(startDate) : undefined, before: endDate ? new Date(endDate) : undefined, ascending, limit, paginationToken, hasAar, hasFeedback } });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return normalizePage(response);
     }
 
-    async function fetchUserApiTokens(): Promise<ApiToken[]> {
-        const response = await api.auth.getApiTokens();
+    async function fetchUserApiTokens(): Promise<HttpModels.ApiToken[]> {
+        const response = await api.auth.apiTokens.get();
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function createApiToken(name: string, scopes: TokenScope[], expirationDate?: Date): Promise<string> {
-        const response = await api.auth.createApiToken({ name, scopes, expirationDate });
+    async function createApiToken(name: string, scopes: string[], expirationDate?: Date): Promise<string> {
+        const response = await api.auth.apiTokens.post({ name, scopes, expirationDate });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return requireBody(response);
     }
 
-    async function deleteApiToken(id: string): Promise<void> {
-        const response = await api.auth.deleteApiToken(id);
-
-        if (!response.success) {
-            throw response;
-        }
+    async function deleteApiToken(id: string | null | undefined): Promise<void> {
+        await api.auth.apiTokens.byId(requireBody(id)).delete();
     }
 
     async function setSettings(settings: Record<string, unknown>): Promise<void> {
@@ -159,38 +122,21 @@ export const useUserStore = defineStore("user", () => {
             }
         }
 
-        const response = await api.client.setUserSettings(JSON.stringify(mergedSettings));
-
-        if (!response.success) {
-            throw response;
-        }
+        await api.client.settings.clientPortal.put({ settingsBlob: JSON.stringify(mergedSettings) });
     }
 
     async function deleteAccount(): Promise<void> {
-        const response = await api.client.deactivate();
-
-        if (!response.success) {
-            throw response;
-        }
+        await api.client.delete();
     }
 
     async function redeemCode(code: string): Promise<void> {
-        const response = await api.code.redeem(code);
-
-        if (!response.success) {
-            throw response;
-        }
+        await api.code.redeem.byCode(code).post();
     }
 
-    async function fetchUserRedeemedCodes(limit: number, paginationToken?: string): Promise<PaginatedResponse<PromotionalCode>> {
-        const response = await api.code.getRedeemedCodes(limit, paginationToken);
+    async function fetchUserRedeemedCodes(limit: number, paginationToken?: string): Promise<Page<HttpModels.RedeemableCode>> {
+        const response = await api.code.redeemed.get({ queryParameters: { limit, paginationToken } });
 
-        if (response.success && response.data) {
-            return response.data;
-        }
-        else {
-            throw response;
-        }
+        return normalizePage(response);
     }
 
     return {
@@ -199,6 +145,7 @@ export const useUserStore = defineStore("user", () => {
         isBlocked,
         syncedSettings,
         totalNumberOfEmergencies,
+        missionCounts,
         redeemedCodes,
         disconnectUser,
         linkUser,

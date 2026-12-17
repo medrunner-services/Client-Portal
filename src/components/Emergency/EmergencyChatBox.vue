@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import type { WebSocketMessage } from "@/@types/types.ts";
-
 import type GlobalTextInput from "@/components/utils/GlobalTextInput.vue";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { computed, nextTick, onMounted, ref } from "vue";
 
+import { HubConnectionState } from "@microsoft/signalr";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+
 import { useRouter } from "vue-router";
 import { AlertColors, MessageNotification } from "@/@types/types.ts";
 import ChatMessagesContainer from "@/components/Emergency/ChatMessagesContainer.vue";
@@ -19,9 +19,10 @@ import { useEmergencyStore } from "@/stores/emergencyStore";
 import { useLogicStore } from "@/stores/logicStore.ts";
 import { useUserStore } from "@/stores/userStore";
 import { createOptimisticClientMessage } from "@/utils/functions/chatMessageFunctions.ts";
+import { timestampMillis } from "@/utils/functions/dateTimeFunctions.ts";
 import { sendBrowserNotification } from "@/utils/functions/notificationFunctions.ts";
 import { errorPresentation, replaceAtMentions } from "@/utils/functions/stringFunctions.ts";
-import { ws } from "@/utils/medrunnerClient";
+import { subscribeEmergency, subscribeHubState } from "@/utils/medrunnerClient";
 
 const props = withDefaults(defineProps<Props>(), {
     isPopupWindow: false,
@@ -64,6 +65,12 @@ export interface Props {
     isPopupWindow?: boolean;
 }
 
+const subscriptionDisposers: (() => void)[] = [];
+let disposed = false;
+onBeforeUnmount(() => {
+    disposed = true;
+    subscriptionDisposers.forEach(dispose => dispose());
+});
 onMounted(async () => {
     errorLoadingMessages.value = "";
     try {
@@ -73,7 +80,9 @@ onMounted(async () => {
         errorLoadingMessages.value = errorPresentation(error);
     }
 
-    ws.on("ChatMessageCreate", async (message: WebSocketMessage) => {
+    if (disposed)
+        return;
+    subscriptionDisposers.push(subscribeEmergency({ chatMessageCreate: async (message) => {
         try {
             const newMessage = await emergencyStore.fetchChatMessage(message.id);
 
@@ -88,7 +97,7 @@ onMounted(async () => {
                     newMessage.contents,
                     newMessage.senderId,
                     false,
-                    emergencyStore.trackedEmergency.respondingTeam.allMembers,
+                    emergencyStore.trackedEmergency.respondingTeam?.allMembers,
                     userStore.user,
                 );
                 const notificationTag = `chatMessageCreate-${newMessage.id}`;
@@ -102,8 +111,8 @@ onMounted(async () => {
                     }
                     else if (userStore.syncedSettings.chatMessageNotification === MessageNotification.PING) {
                         if (
-                            (Boolean(userStore.user.rsiHandle) && newMessage.contents.includes(`@${userStore.user.rsiHandle}`))
-                            || newMessage.contents.includes(`@${userStore.user.discordId}`)
+                            (Boolean(userStore.user.rsiHandle) && newMessage.contents?.includes(`@${userStore.user.rsiHandle}`))
+                            || newMessage.contents?.includes(`@${userStore.user.discordId}`)
                         ) {
                             await sendBrowserNotification(t("tracking_newMessage"), notificationTag, bodyNotification, () => {
                                 window.focus();
@@ -117,9 +126,9 @@ onMounted(async () => {
         catch (_e) {
             alertStore.newAlert(AlertColors.RED, errorPresentation(_e, t("error_globalLoading")), false, "warning", 5000);
         }
-    });
+    } }));
 
-    ws.on("ChatMessageUpdate", async (message: WebSocketMessage) => {
+    subscriptionDisposers.push(subscribeEmergency({ chatMessageUpdate: async (message) => {
         try {
             const updatedMessage = await emergencyStore.fetchChatMessage(message.id);
 
@@ -134,12 +143,14 @@ onMounted(async () => {
         catch (_e) {
             alertStore.newAlert(AlertColors.RED, errorPresentation(_e, t("error_globalLoading")), false, "warning", 5000);
         }
-    });
+    } }));
 
-    ws.onreconnected(async () => {
+    subscriptionDisposers.push(subscribeHubState(async ({ state }) => {
+        if (state !== HubConnectionState.Connected)
+            return;
         if (emergencyStore.trackedEmergency)
             emergencyStore.trackedEmergencyMessages = (await emergencyStore.fetchChatHistory(emergencyStore.trackedEmergency.id)).data;
-    });
+    }));
 });
 
 const isInvalidChatInput = computed(() => {
@@ -157,7 +168,7 @@ async function sendMessage() {
         return;
     errorSendingMessage.value = "";
 
-    const messageTime = new Date().toISOString();
+    const messageTime = new Date();
     let tempMessageIndex = -1;
 
     try {
@@ -184,7 +195,7 @@ async function sendMessage() {
                     timestamp: messageTime,
                 }));
 
-                tempMessageIndex = emergencyStore.trackedEmergencyMessages.findIndex(message => message.created === messageTime);
+                tempMessageIndex = emergencyStore.trackedEmergencyMessages.findIndex(message => message.created?.getTime() === messageTime.getTime());
 
                 const newMessage = await emergencyStore.sendEmergencyMessage({
                     emergencyId: emergencyStore.trackedEmergency.id,
@@ -251,9 +262,9 @@ async function editLastMessage() {
     const lastMessage = emergencyStore.trackedEmergencyMessages
         .filter(message => message.senderId === userStore.user.id)
         .filter(message => !message.deleted)
-        .sort((a, b) => Date.parse(b.created) - Date.parse(a.created))[0];
+        .sort((a, b) => timestampMillis(b.created) - timestampMillis(a.created))[0];
 
-    if (lastMessage) {
+    if (lastMessage?.id && lastMessage.contents != null) {
         await handleEditMessage(lastMessage.id, lastMessage.contents);
     }
 }
@@ -443,7 +454,7 @@ function popOutChatWindow() {
                     </i18n-t>
                     <ChatMessagesContainer
                         :messages="emergencyStore.trackedEmergencyMessages"
-                        :emergency-members="emergencyStore.trackedEmergency.respondingTeam.allMembers"
+                        :emergency-members="emergencyStore.trackedEmergency.respondingTeam?.allMembers ?? []"
                         :user="userStore.user"
                         :is-popup-window="fillsWindow"
                         @edit-message="(id, content) => handleEditMessage(id, content)"

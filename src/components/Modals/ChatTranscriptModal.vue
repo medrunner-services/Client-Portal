@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ChatMessage, Responder } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 import { onMounted, ref } from "vue";
@@ -23,10 +23,10 @@ const emergencyStore = useEmergencyStore();
 
 export interface Props {
     emergencyId: string;
-    respondingTeam: Responder[];
+    respondingTeam: HttpModels.Responder[];
 }
 
-const chatMessages = ref<ChatMessage[]>([]);
+const chatMessages = ref<HttpModels.ChatMessage[]>([]);
 const loadingChatMessages = ref(false);
 const errorLoadingMessages = ref();
 const errorLoadingAdditionalMessages = ref<ErrorPresentation>("");

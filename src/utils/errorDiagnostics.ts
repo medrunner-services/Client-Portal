@@ -69,7 +69,7 @@ function uuid(): string {
 }
 
 export function isExpectedCancellation(error: unknown): boolean {
-    return record(error) && (error.failureKind === "cancelled" || error.name === "AbortError" || error.code === "ERR_CANCELED" || error.__v_isNavigationFailure === true);
+    return record(error) && (error.kind === "cancelled" || error.name === "AbortError" || error.code === "ERR_CANCELED" || error.__v_isNavigationFailure === true);
 }
 
 /** One identity per occurrence; a custom message never changes the failure's identity. */
@@ -92,11 +92,11 @@ export function presentFailure(error: unknown, message: string): ErrorPresentati
     const diagnostic: DiagnosticReference = { kind: "frontend", id: uuid() };
     if (raw)
         occurrences.set(raw, diagnostic);
-    const classification = raw?.failureKind === "transport"
+    const classification = raw?.kind === "transport"
         ? "transport"
-        : raw?.failureKind === "contract" || raw?.name === "ApiContractError"
+        : raw?.kind === "contract" || raw?.name === "ContractError"
             ? "contract"
-            : raw?.failureKind === "http" ? "http" : "frontend";
+            : raw?.kind === "http" ? "http" : "frontend";
     const entry: FrontendDiagnosticRecord = {
         id: diagnostic.id,
         classification,

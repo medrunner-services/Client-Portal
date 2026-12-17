@@ -1,11 +1,14 @@
-import type { PresenceResult, PresenceScope } from "@medrunner/api-client";
+import type { DecodedHubModels } from "@medrunner/api-sdk";
 import type { ComputedRef, InjectionKey, Ref } from "vue";
-import { PresenceClient } from "@medrunner/api-client";
+import { createBrowserPresence } from "@medrunner/api-sdk/browser";
 import { computed, inject, onUnmounted, provide, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { useEmergencyStore } from "@/stores/emergencyStore";
 import { useUserStore } from "@/stores/userStore";
-import { api } from "@/utils/medrunnerClient";
+import { realtimeOptions } from "@/utils/medrunnerClient";
+
+type PresenceResult = DecodedHubModels.PresenceResult;
+type PresenceScope = DecodedHubModels.PresenceScope;
 
 interface PortalPresence {
     scope: ComputedRef<PresenceScope | undefined>;
@@ -18,7 +21,7 @@ export function providePortalPresence() {
     const userStore = useUserStore();
     const resourceStore = useEmergencyStore();
     const state = ref<PresenceResult>({ available: false, snapshots: [] });
-    let client: PresenceClient | undefined;
+    let client: ReturnType<typeof createBrowserPresence> | undefined;
     const scope = computed<PresenceScope | undefined>(() => {
         const page = String(route.name ?? "");
         if (!userStore.isAuthenticated || userStore.syncedSettings.presenceEnabled === false
@@ -41,7 +44,7 @@ export function providePortalPresence() {
             state.value = { available: false, snapshots: [] };
             return;
         }
-        client ??= new PresenceClient(() => api.websocket.initializePresence(), value => state.value = value);
+        client ??= createBrowserPresence(realtimeOptions, value => state.value = value);
         client.setScope(value);
         client.start();
     }, { immediate: true });
