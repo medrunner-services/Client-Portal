@@ -443,5 +443,17 @@
     "diagnostics_copy": "ID kopieren",
     "diagnostics_copied": "Kopiert",
     "diagnostics_copyFailed": "Kopieren fehlgeschlagen. ID auswählen und kopieren.",
-    "diagnostics_dismiss": "Fehlermeldung schließen"
+    "diagnostics_dismiss": "Fehlermeldung schließen",
+    "presence_page": "On this page",
+    "presence_portal": "In this portal",
+    "presence_active": "Active",
+    "presence_idle": "Idle",
+    "presence_away": "Away",
+    "presence_unavailable": "Presence unavailable",
+    "presence_live": "Live sync",
+    "presence_settings": "Live presence",
+    "presence_settingsHelp": "Show live counts and share your presence. Turning this off stops presence sharing.",
+    "presence_total": "Total",
+    "presence_pageCount": "{count} on this page",
+    "presence_onlineCount": "{count} online"
 }

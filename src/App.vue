@@ -18,6 +18,9 @@ import { useAlertStore } from "@/stores/alertStore";
 import { useLogicStore } from "@/stores/logicStore.ts";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions";
+import { providePortalPresence } from "@/utils/portalPresence";
+
+providePortalPresence();
 
 const route = useRoute();
 const router = useRouter();

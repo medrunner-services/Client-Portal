@@ -2,9 +2,10 @@ shamefullyHoist: true
 savePrefix: ""
 confirmModulesPurge: true
 allowBuilds:
-  esbuild: true
-  wrangler: true
-  workerd: true
-  sharp: true
+  "esbuild": true
+  "wrangler": true
+  "workerd": true
+  "sharp": true
 minimumReleaseAgeExclude:
+  - '@medrunner/api-client@1.0.0-dev.2'
   - '@medrunner/api-client@0.7.0-beta.26 || 0.7.0-beta.30 || 0.7.0-dev.3 || 0.7.0 || 0.7.0-dev.14 || 1.0.0-dev.1'
