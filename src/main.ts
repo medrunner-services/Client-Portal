@@ -2,19 +2,20 @@ import { apm } from "@elastic/apm-rum";
 import { ApmVuePlugin } from "@elastic/apm-rum-vue";
 import { createPinia } from "pinia";
 import { createApp } from "vue";
-
 import { LocalStorageItems } from "@/@types/types.ts";
+
 import { i18n } from "@/i18n";
 import { useUserStore } from "@/stores/userStore.ts";
-
 import { installDiscordReferences } from "@/utils/discordReferences";
+
 import { configureFrontendDiagnostics, installDiagnosticHandling, showBootstrapFailure } from "@/utils/errorDiagnostics";
 import { isSessionRejected } from "@/utils/functions/sessionFunctions.ts";
 import { initializeApp } from "@/utils/initializeApp";
 import { initializeApi, initializeWebsocket } from "@/utils/medrunnerClient";
 import App from "./App.vue";
-
 import router from "./router";
+
+import "@medrunner/portal-shared-components/styles.css";
 import "./assets/main.css";
 
 configureFrontendDiagnostics({

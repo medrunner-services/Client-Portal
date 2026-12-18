@@ -77,6 +77,7 @@ async function loadAdditionalMessages(): Promise<void> {
         <ChatMessagesContainer
             v-else
             :messages="chatMessages"
+            :emergency-id="props.emergencyId"
             :emergency-members="props.respondingTeam"
             :user="userStore.user"
             :error-loading-additional-messages

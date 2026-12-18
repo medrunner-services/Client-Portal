@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import type GlobalTextInput from "@/components/utils/GlobalTextInput.vue";
-
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { mentionsUser } from "@medrunner/portal-shared-components";
+import { ChatTypingIndicator, mentionsUser } from "@medrunner/portal-shared-components";
 
 import { HubConnectionState } from "@microsoft/signalr";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
 import { useRouter } from "vue-router";
@@ -37,11 +35,16 @@ const alertStore = useAlertStore();
 const logicStore = useLogicStore();
 
 const inputMessage = ref("");
+const chatMessagesRef = ref<InstanceType<typeof ChatMessagesContainer>>();
+const typingLabel = ref("");
+const sending = ref(false);
+const replyingTo = ref<{ id: string; author: string }>();
+const deletingIds = ref(new Set<string>());
 const errorSendingMessage = ref<ErrorPresentation>("");
 const errorLoadingMessages = ref<ErrorPresentation>("");
 const editingMessageId = ref<string | undefined>();
 const originalEditedMessage = ref<string>();
-const messageInputRef = ref<InstanceType<typeof GlobalTextInput>>();
+const messageInputRef = ref<InstanceType<typeof GlobalTextAreaInput>>();
 let chatPopOutWindow: Window | null = null;
 
 // Always-on-top chat (MRS-11): the chat below is teleported into a Document PiP window while open.
@@ -73,23 +76,39 @@ onBeforeUnmount(() => {
     disposed = true;
     subscriptionDisposers.forEach(dispose => dispose());
 });
-onMounted(async () => {
-    errorLoadingMessages.value = "";
-    try {
-        emergencyStore.trackedEmergencyMessages = (await emergencyStore.fetchChatHistory(emergencyStore.trackedEmergency!.id)).data;
-    }
-    catch (error: any) {
-        errorLoadingMessages.value = errorPresentation(error);
-    }
-
-    if (disposed)
+let historyRequest = 0;
+async function loadCurrentMessages() {
+    const id = emergencyStore.trackedEmergency?.id;
+    const current = ++historyRequest;
+    if (!id)
         return;
+    try {
+        const page = await emergencyStore.fetchChatHistory(id);
+        if (disposed || current !== historyRequest || emergencyStore.trackedEmergency?.id !== id)
+            return;
+        emergencyStore.trackedEmergencyMessages = [...new Map([...page.data, ...emergencyStore.trackedEmergencyMessages].map(message => [message.id || message.created?.getTime(), message])).values()];
+    }
+    catch (error) {
+        if (!disposed && current === historyRequest)
+            errorLoadingMessages.value = errorPresentation(error);
+    }
+}
+watch([() => emergencyStore.trackedEmergency?.id, () => userStore.user.id], () => {
+    historyRequest++;
+    emergencyStore.trackedEmergencyMessages = [];
+    errorLoadingMessages.value = "";
+    void loadCurrentMessages();
+}, { immediate: true, flush: "sync" });
+onMounted(() => {
     subscriptionDisposers.push(subscribeEmergency({ chatMessageCreate: async (message) => {
+        const requestAccount = userStore.user.id;
         try {
             const newMessage = await emergencyStore.fetchChatMessage(message.id);
+            if (disposed || userStore.user.id !== requestAccount)
+                return;
 
             if (
-                emergencyStore.trackedEmergency
+                !disposed && emergencyStore.trackedEmergency
                 && newMessage.emergencyId === emergencyStore.trackedEmergency.id
                 && !emergencyStore.trackedEmergencyMessages.some(trackedMessage => trackedMessage.id === message.id)
             ) {
@@ -131,10 +150,13 @@ onMounted(async () => {
     } }));
 
     subscriptionDisposers.push(subscribeEmergency({ chatMessageUpdate: async (message) => {
+        const requestAccount = userStore.user.id;
         try {
             const updatedMessage = await emergencyStore.fetchChatMessage(message.id);
+            if (disposed || userStore.user.id !== requestAccount)
+                return;
 
-            if (emergencyStore.trackedEmergency) {
+            if (!disposed && updatedMessage.emergencyId === emergencyStore.trackedEmergency?.id) {
                 const messageIndex = emergencyStore.trackedEmergencyMessages.findIndex(message => message.id === updatedMessage.id);
 
                 if (messageIndex !== -1) {
@@ -150,8 +172,7 @@ onMounted(async () => {
     subscriptionDisposers.push(subscribeHubState(async ({ state }) => {
         if (state !== HubConnectionState.Connected)
             return;
-        if (emergencyStore.trackedEmergency)
-            emergencyStore.trackedEmergencyMessages = (await emergencyStore.fetchChatHistory(emergencyStore.trackedEmergency.id)).data;
+        await loadCurrentMessages();
     }, error => alertStore.newAlert(AlertColors.RED, errorPresentation(error, t("error_globalLoading")), false, "warning", 5000)));
 });
 
@@ -166,12 +187,19 @@ const isInvalidChatInput = computed(() => {
 
 async function sendMessage() {
     errorSendingMessage.value = "";
-    if (!inputMessage.value || isInvalidChatInput.value)
+    if (sending.value || !inputMessage.value || isInvalidChatInput.value)
         return;
     errorSendingMessage.value = "";
 
+    sending.value = true;
+    chatMessagesRef.value?.stop();
+    const replyToMessageId = replyingTo.value?.id;
+    replyingTo.value = undefined;
+    const sendingConversation = emergencyStore.trackedEmergency?.id;
+    const sendingAccount = userStore.user.id;
     const messageTime = new Date();
     let tempMessageIndex = -1;
+    const pendingIndex = () => emergencyStore.trackedEmergencyMessages.findIndex(message => "local" in message && message.local && message.created?.getTime() === messageTime.getTime());
 
     try {
         if (emergencyStore.trackedEmergency) {
@@ -189,21 +217,25 @@ async function sendMessage() {
                 const messageContent = inputMessage.value;
                 inputMessage.value = "";
 
-                emergencyStore.trackedEmergencyMessages.push(createOptimisticClientMessage({
+                emergencyStore.trackedEmergencyMessages.push({ ...createOptimisticClientMessage({
                     emergencyId: emergencyStore.trackedEmergency.id,
                     senderId: userStore.user.id,
                     senderRsiHandle: userStore.user.rsiHandle,
                     contents: messageContent,
                     timestamp: messageTime,
-                }));
+                }), replyToMessageId });
 
-                tempMessageIndex = emergencyStore.trackedEmergencyMessages.findIndex(message => message.created?.getTime() === messageTime.getTime());
+                tempMessageIndex = pendingIndex();
 
                 const newMessage = await emergencyStore.sendEmergencyMessage({
                     emergencyId: emergencyStore.trackedEmergency.id,
                     contents: messageContent,
+                    replyToMessageId,
                 });
 
+                if (disposed || (emergencyStore.trackedEmergency?.id !== sendingConversation || userStore.user.id !== sendingAccount))
+                    return;
+                tempMessageIndex = pendingIndex();
                 const networkMessageIndex = emergencyStore.trackedEmergencyMessages.findIndex(message => message.id === newMessage.id);
 
                 if (networkMessageIndex !== -1)
@@ -217,8 +249,11 @@ async function sendMessage() {
         }
     }
     catch (error: any) {
+        if (disposed || (emergencyStore.trackedEmergency?.id !== sendingConversation || userStore.user.id !== sendingAccount))
+            return;
         errorSendingMessage.value = errorPresentation(error);
 
+        tempMessageIndex = pendingIndex();
         if (tempMessageIndex !== -1) {
             const tempMessage = emergencyStore.trackedEmergencyMessages[tempMessageIndex];
             if ("error" in tempMessage)
@@ -226,6 +261,7 @@ async function sendMessage() {
         }
     }
     finally {
+        sending.value = false;
         await nextTick(() => {
             messageInputRef.value?.focus();
         });
@@ -233,15 +269,25 @@ async function sendMessage() {
 }
 
 async function handleDeleteMessage(id: string) {
+    if (deletingIds.value.has(id))
+        return;
+    deletingIds.value = new Set([...deletingIds.value, id]);
     try {
         await emergencyStore.deleteEmergencyMessage(id);
     }
     catch (error: any) {
         alertStore.newAlert(AlertColors.YELLOW, errorPresentation(error, t("error_deletingChatMessage")));
     }
+    finally {
+        const next = new Set(deletingIds.value);
+        next.delete(id);
+        deletingIds.value = next;
+    }
 }
 
 async function handleEditMessage(id: string, content: string) {
+    replyingTo.value = undefined;
+    chatMessagesRef.value?.stop();
     inputMessage.value = content;
     originalEditedMessage.value = content;
     editingMessageId.value = id;
@@ -252,6 +298,8 @@ async function handleEditMessage(id: string, content: string) {
 }
 
 function escapeEditingMessage() {
+    replyingTo.value = undefined;
+    chatMessagesRef.value?.stop();
     inputMessage.value = "";
     errorSendingMessage.value = "";
     originalEditedMessage.value = undefined;
@@ -283,6 +331,22 @@ function popOutChatWindow() {
             }
         }, 1000);
     }
+}
+watch(() => emergencyStore.trackedEmergency?.id, () => {
+    if (editingMessageId.value)
+        escapeEditingMessage();
+    replyingTo.value = undefined;
+    typingLabel.value = "";
+    chatMessagesRef.value?.stop();
+});
+
+watch(() => userStore.user.id, escapeEditingMessage);
+
+async function replyMessage(id: string, author: string) {
+    editingMessageId.value = undefined;
+    replyingTo.value = { id, author };
+    await nextTick();
+    messageInputRef.value?.focus();
 }
 </script>
 
@@ -455,17 +519,23 @@ function popOutChatWindow() {
                         </template>
                     </i18n-t>
                     <ChatMessagesContainer
+                        ref="chatMessagesRef"
+                        :emergency-id="emergencyStore.trackedEmergency?.id"
+                        :read-only="!!emergencyStore.trackedEmergency?.isComplete"
                         :messages="emergencyStore.trackedEmergencyMessages"
                         :emergency-members="emergencyStore.trackedEmergency.respondingTeam?.allMembers ?? []"
                         :user="userStore.user"
                         :is-popup-window="fillsWindow"
+                        :is-delete-pending="(id) => deletingIds.has(id) || (sending && editingMessageId === id)"
+                        @typing="typingLabel = $event"
+                        @reply-message="replyMessage"
                         @edit-message="(id, content) => handleEditMessage(id, content)"
                         @delete-message="(id) => handleDeleteMessage(id)"
                     />
 
                     <div
                         class="
-                            mt-5 rounded-lg bg-gray-100 px-3 pt-3 pb-1.5
+                            mr-chat-composer mt-3 shrink-0 rounded-lg bg-gray-100 px-3 pt-3 pb-1.5
                             dark:bg-gray-900
                         " :class="{ 'border border-primary-600': editingMessageId }"
                     >
@@ -491,6 +561,12 @@ function popOutChatWindow() {
                             </p>
                         </div>
 
+                        <div v-if="replyingTo" class="mb-2 flex items-center justify-between text-sm">
+                            <span>{{ t("chat_replying", { name: replyingTo.author }) }}</span>
+                            <button type="button" :aria-label="t('chat_cancelReply')" @click="replyingTo = undefined">
+                                ×
+                            </button>
+                        </div>
                         <form
                             class="
                                 flex items-center gap-4
@@ -500,6 +576,7 @@ function popOutChatWindow() {
                             <GlobalTextAreaInput
                                 ref="messageInputRef"
                                 v-model="inputMessage"
+                                :disabled="sending || !!emergencyStore.trackedEmergency?.isComplete"
                                 :required="true"
                                 class="w-full"
                                 :placeholder="t('tracking_placeholderMessageInput')"
@@ -507,13 +584,15 @@ function popOutChatWindow() {
                                 :auto-grow="true"
                                 :error="isInvalidChatInput"
                                 max-height="max-h-40"
+                                @update:model-value="(text) => chatMessagesRef?.activity(String(text ?? ''))"
+                                @focusout="chatMessagesRef?.stop()"
                                 @keydown.enter.exact.prevent="sendMessage()"
                                 @keydown.esc="escapeEditingMessage()"
                                 @keydown.prevent.up="editLastMessage()"
                             />
                             <button
                                 type="submit"
-                                :disabled="isInvalidChatInput"
+                                :disabled="isInvalidChatInput || sending || !!emergencyStore.trackedEmergency?.isComplete"
                                 class="
                                     mb-1 cursor-pointer justify-center text-primary-600
                                     disabled:cursor-not-allowed disabled:text-primary-600/50
@@ -532,8 +611,17 @@ function popOutChatWindow() {
                                 </svg>
                             </button>
                         </form>
+                        <ChatTypingIndicator :label="typingLabel" />
 
-                        <GlobalErrorText v-if="errorSendingMessage" class="mt-3 w-full text-sm" :icon="false" :text="errorSendingMessage" />
+                        <section v-if="errorSendingMessage" class="mr-chat-notice" role="status">
+                            <GlobalErrorText class="w-full text-sm" :icon="false" :text="errorSendingMessage" />
+                            <p class="mr-chat-notice-footer">
+                                {{ t("chat_onlyYou") }}
+                            </p>
+                            <button type="button" @click="errorSendingMessage = ''">
+                                {{ t("chat_dismiss") }}
+                            </button>
+                        </section>
                         <GlobalErrorText v-if="isInvalidChatInput" class="mt-3 w-full text-sm" :icon="false" :text="t('error_chatMessageTooLong')" />
                     </div>
                 </div>

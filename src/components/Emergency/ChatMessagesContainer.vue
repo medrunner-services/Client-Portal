@@ -1,337 +1,262 @@
 <script setup lang="ts">
 import type { HttpModels } from "@medrunner/api-sdk";
-
+import type { ChatAction, ChatFeedHandle, ChatMessageRow, ChatRow } from "@medrunner/portal-shared-components";
 import type { TrackedChatMessageItem } from "@/@types/types.ts";
-
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { Class } from "@medrunner/api-sdk";
-import { computed, onMounted, ref } from "vue";
+import { ChatFeed, createUnreadState, updateMessageReferences } from "@medrunner/portal-shared-components";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-
-import ChatMessageToolbar from "@/components/Emergency/ChatMessageToolbar.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
-import GlobalLocalizedDate from "@/components/utils/GlobalLocalizedDate.vue";
-import { useLogicStore } from "@/stores/logicStore.ts";
-import { timestampMillis, timestampToFullDateTimeZone } from "@/utils/functions/dateTimeFunctions.ts";
+import { messageRow, usePortalConversation } from "@/composables/usePortalConversation";
+import { useLogicStore } from "@/stores/logicStore";
+import { useUserStore } from "@/stores/userStore";
+import { errorPresentation } from "@/utils/functions/stringFunctions";
+import { subscribeEmergency, subscribeHubState } from "@/utils/medrunnerClient";
 
 export interface Props {
     messages: TrackedChatMessageItem[];
-    emergencyMembers: HttpModels.Responder[];
+    emergencyId?: string | null;
+    emergencyMembers?: HttpModels.Responder[] | null;
     errorLoadingAdditionalMessages?: ErrorPresentation;
     keepScrollPosition?: boolean;
-    user: HttpModels.Person;
+    user?: HttpModels.Person;
+    client?: { id: string | null | undefined; rsiHandle: string | null | undefined; discordId: string | null | undefined };
     isPopupWindow?: boolean;
     editingMessageId?: string;
     isTranscript?: boolean;
+    canPin?: boolean;
+    readOnly?: boolean;
+    isDeletePending?: (id: string) => boolean;
 }
-
-const props = withDefaults(defineProps<Props>(), {
-    keepScrollPosition: false,
-    isPopupWindow: false,
-    isTranscript: false,
-});
+const props = withDefaults(defineProps<Props>(), { isTranscript: false, isPopupWindow: false, readOnly: false });
 const emit = defineEmits<{
     loadNewMessages: [];
     editMessage: [id: string, contents: string];
     deleteMessage: [id: string];
+    replyMessage: [id: string, author: string];
+    typing: [label: string];
 }>();
-
 const { t } = useI18n();
 const logicStore = useLogicStore();
+const userStore = useUserStore();
 
-const chatBox = ref<HTMLDivElement | null>(null);
-const distanceFromBottom = ref(0);
-const showFullMessage = ref<Record<string, boolean>>({});
-const readMoreClicked = ref(false);
-const hoveredMessageId = ref<string | undefined>();
-
-onMounted(() => {
-    if (chatBox.value) {
-        chatBox.value.scrollTop = chatBox.value.scrollHeight;
-
-        const observer = new MutationObserver((event) => {
-            const hasToolbarMutation = event.some((mutation) => {
-                const addedHasToolbar = Array.from(mutation.addedNodes).some(node => node instanceof Element && node.id === "chatMessageToolbar");
-                const removedHasToolbar = Array.from(mutation.removedNodes).some(
-                    node => node instanceof Element && node.id === "chatMessageToolbar",
-                );
-                return addedHasToolbar || removedHasToolbar;
-            });
-
-            if (chatBox.value && !hasToolbarMutation) {
-                if (!readMoreClicked.value) {
-                    if (props.keepScrollPosition) {
-                        chatBox.value.scrollTop = chatBox.value.scrollHeight - distanceFromBottom.value;
-                    }
-                    else {
-                        chatBox.value.scrollTop = chatBox.value.scrollHeight;
-                    }
-                }
-                else {
-                    readMoreClicked.value = false;
-                }
-            }
-        });
-
-        observer.observe(chatBox.value, { childList: true, subtree: true });
-
-        chatBox.value.addEventListener("scroll", () => {
-            if (chatBox.value?.scrollTop === 0) {
-                distanceFromBottom.value = chatBox.value.scrollHeight - chatBox.value.scrollTop;
-                emit("loadNewMessages");
-            }
-        });
+const root = ref<HTMLElement>();
+const feed = ref<ChatFeedHandle>();
+const active = ref(false);
+const accessDenied = ref(false);
+const operationError = ref<ErrorPresentation>("");
+const operationTime = ref(Date.now());
+const localUpdates = ref<Record<string, HttpModels.ChatMessage>>({});
+const firstUnread = ref<string>();
+const unreadRevision = ref(0);
+const conversationId = computed(() => props.emergencyId ?? props.messages.find(message => message.emergencyId)?.emergencyId ?? undefined);
+const accountId = computed(() => userStore.user.id ?? "");
+const { conversation, labels, eventRows, typingLabel } = usePortalConversation(() => ({
+    id: conversationId.value,
+    accountId: accountId.value,
+    active: active.value && !props.isTranscript,
+    transcript: props.isTranscript,
+    accessKey: props.user?.id,
+}), (error) => {
+    if (typeof error === "object" && error !== null && "status" in error && (error.status === 401 || error.status === 403))
+        accessDenied.value = true;
+    operationTime.value = Date.now();
+    operationError.value = errorPresentation(error, typeof error === "object" && error !== null && "status" in error && error.status === 404 ? t("chat_sourceUnavailable") : undefined);
+}, (message) => {
+    if (message.id) {
+        localUpdates.value = Object.fromEntries(updateMessageReferences([...props.messages, ...Object.values(localUpdates.value)], message)
+            .filter(item => item.id).map(item => [item.id!, item]));
     }
 });
-
-const sortedMessages = computed<(TrackedChatMessageItem & { id: string; contents: string })[]>(() => {
-    return [...props.messages].filter((obj): obj is TrackedChatMessageItem & { id: string; contents: string } => typeof obj.id === "string" && typeof obj.contents === "string").sort((a, b) => timestampMillis(a.created) - timestampMillis(b.created));
+const { pins, morePins, loadingPins, context } = conversation;
+function normalized(message: HttpModels.ChatMessage & { local?: boolean }): ChatMessageRow {
+    const row = messageRow(message);
+    const identity = props.user?.id === message.senderId ? props.user : props.client?.id === message.senderId ? props.client : props.emergencyMembers?.find(member => member.id === message.senderId);
+    return { ...row, author: row.author || identity?.rsiHandle || t(row.staff ? "tracking_chatDefaultStaffName" : "chat_clientName") };
+}
+const messages = computed(() => (context.value?.data ?? props.messages).map(message => localUpdates.value[message.id ?? ""] ?? message));
+const messageRows = computed(() => messages.value.map(normalized));
+const items = computed<ChatRow[]>(() => [
+    ...(accessDenied.value ? [] : [...messageRows.value, ...eventRows.value]),
+    ...(operationError.value && !props.isTranscript ? [{ kind: "notice" as const, id: "operation", created: operationTime.value, contents: "" }] : []),
+]);
+const pinRows = computed(() => pins.value.map(normalized));
+let unread = createUnreadState(accountId.value);
+let entered = false;
+const unreadCount = computed(() => {
+    void unreadRevision.value;
+    return unread.unread(conversationId.value ?? "", props.messages.map(normalized)).length;
 });
-
-function getMessageAuthor(message: TrackedChatMessageItem): string {
-    let author;
-    const teamMember = props.emergencyMembers.find(staff => staff.id === message.senderId);
-
-    if (message.senderId === props.user.id) {
-        author = props.user.rsiHandle ?? t("tracking_chatDefaultStaffName");
+watch([accountId, conversationId, () => props.user?.id], () => {
+    let storage: Storage | undefined;
+    try {
+        storage = localStorage;
     }
-    else if (teamMember) {
-        author = teamMember.rsiHandle;
-    }
-    else {
-        author = t("tracking_chatDefaultStaffName");
-    }
-
-    return `${author}`;
-}
-
-function isMessageAuthor(id: string | null | undefined): boolean {
-    return id === props.user.id;
-}
-
-function isOfficialMessage(message: TrackedChatMessageItem): boolean {
-    return message.senderId !== props.user.id
-        || message.senderClass !== Class.None;
-}
-
-/**
- * Whether the bubble is drawn with a fill in both themes (`bg-primary-600` for responders, a gray fill for the
- * client), so its text must stay light whatever the active theme. HttpModels.Responder bubbles keep their fill even once
- * deleted; only the client's own deleted messages are unfilled and follow the light/dark text colours.
- */
-function hasFilledBubble(message: TrackedChatMessageItem): boolean {
-    return isOfficialMessage(message) || !message.deleted;
-}
-
-function authorNameClasses(message: TrackedChatMessageItem): string {
-    return hasFilledBubble(message) ? "text-gray-50" : "text-gray-900 dark:text-gray-50";
-}
-
-function messageBodyClasses(message: TrackedChatMessageItem): string[] {
-    if (!hasFilledBubble(message))
-        return ["text-gray-900 italic dark:prose-invert dark:text-white"];
-
-    const classes = ["prose-invert text-white"];
-    // `markdown-extras` forces white on every markdown element, so it is only safe on a filled bubble.
-    if (isMessageAuthor(message.senderId))
-        classes.push("markdown-extras");
-    if (message.deleted)
-        classes.push("italic");
-
-    return classes;
-}
-
-function isMessageChain(index: number): "top" | "middle" | "bottom" | false {
-    if (sortedMessages.value.length <= 1) {
+    catch { /* Memory-only fallback. */ }
+    unread = createUnreadState(accountId.value, storage);
+    accessDenied.value = false;
+    entered = false;
+    firstUnread.value = undefined;
+    localUpdates.value = {};
+    operationError.value = "";
+    unreadRevision.value++;
+}, { immediate: true, flush: "sync" });
+function isVisible() {
+    const element = root.value;
+    if (!element || !element.isConnected || !element.getClientRects().length)
         return false;
+    const document = element.ownerDocument;
+    const box = element.getBoundingClientRect();
+    if (document.visibilityState !== "visible" || box.bottom <= 0 || box.top >= (document.defaultView?.innerHeight ?? 0))
+        return false;
+    const view = document.defaultView!;
+    const hit = document.elementFromPoint(Math.max(0, Math.min(view.innerWidth - 1, (box.left + box.right) / 2)), Math.max(0, Math.min(view.innerHeight - 1, (box.top + box.bottom) / 2)));
+    return !!hit && element.contains(hit);
+}
+function viewport(keys: string[]) {
+    if (accessDenied.value || props.isTranscript || context.value || !conversationId.value || !isVisible())
+        return;
+    const live = props.messages.map(normalized);
+    if (!entered) {
+        firstUnread.value = unread.enter(conversationId.value, live);
+        entered = true;
+    }
+    firstUnread.value ??= unread.unread(conversationId.value, live)[0]?.id;
+    unread.reached(conversationId.value, messageRows.value.filter(row => keys.includes(`message:${row.id}`)), true, active.value);
+    unreadRevision.value++;
+}
+function actions(message: ChatMessageRow): ChatAction[] {
+    if (props.readOnly || accessDenied.value)
+        return [];
+    const result = [{ id: "reply", label: t("chat_reply") }];
+    if (message.senderId === accountId.value) {
+        result.push({ id: "edit", label: t("tracking_editingMessage") });
+        result.push({ id: "delete", label: t("chat_delete") });
+    }
+    if (props.canPin)
+        result.push({ id: "pin", label: t(message.pinned ? "chat_unpin" : "chat_pin") });
+    return result.map(action => ({ ...action, pending: conversation.pending.value.has(message.id) || !!props.isDeletePending?.(message.id) }));
+}
+function action(id: string, message: ChatMessageRow) {
+    if (id === "reply") {
+        emit("replyMessage", message.id, message.author);
+    }
+    else if (id === "edit") {
+        emit("editMessage", message.id, message.contents);
+    }
+    else if (id === "delete") {
+        emit("deleteMessage", message.id);
+    }
+    else if (id === "pin") {
+        const source = messages.value.find(item => item.id === message.id) ?? pins.value.find(item => item.id === message.id);
+        if (source)
+            void conversation.pin({ ...source, id: message.id, contents: message.contents, created: source.created ?? new Date(), emergencyId: conversationId.value! });
+    }
+}
+async function jump(id: string) {
+    if (await feed.value?.jumpTo(id))
+        return;
+    if (await conversation.source(id)) {
+        await nextTick();
+        await feed.value?.jumpTo(id);
+    }
+}
+async function latest() {
+    conversation.latest();
+    await nextTick();
+    feed.value?.latest();
+}
+async function older() {
+    if (context.value) {
+        await conversation.page("older");
+    }
+    else if (props.isTranscript) {
+        emit("loadNewMessages");
     }
     else {
-        const prevMessage = sortedMessages.value[index - 1];
-        const nextMessage = sortedMessages.value[index + 1];
-        const currentMessage = sortedMessages.value[index];
-
-        if (index === 0) {
-            if (nextMessage && currentMessage.senderId === nextMessage.senderId)
-                return "top";
-            else return false;
-        }
-        else {
-            if (prevMessage && nextMessage && currentMessage.senderId !== prevMessage.senderId && currentMessage.senderId === nextMessage.senderId)
-                return "top";
-
-            if (prevMessage && nextMessage && currentMessage.senderId === prevMessage.senderId && currentMessage.senderId === nextMessage.senderId)
-                return "middle";
-
-            if (prevMessage && currentMessage.senderId === prevMessage.senderId && (!nextMessage || currentMessage.senderId !== nextMessage.senderId))
-                return "bottom";
-            else return false;
-        }
+        const earliest = [...props.messages].filter(message => message.id && message.created && !message.deleted && !("local" in message && message.local)).sort((a, b) => a.created!.getTime() - b.created!.getTime())[0];
+        if (earliest?.id)
+            await conversation.source(earliest.id);
     }
+    await conversation.loadEvents(true);
 }
-
-function truncatedMessage(message: TrackedChatMessageItem): string {
-    const contents = message.contents ?? "";
-    return contents.length > 500 ? `${contents.substring(0, 500)}...` : contents;
+const disposers: (() => void)[] = [];
+function visibility() {
+    active.value = isVisible();
+    if (!active.value)
+        conversation.stop();
 }
-
-function messageClasses(message: TrackedChatMessageItem, messageIndex: number): string {
-    const classes: string[] = [];
-
-    if (!isOfficialMessage(message)) {
-        classes.push("self-end lg:mr-6");
-        if ("local" in message && message.local) {
-            if (message.error)
-                classes.push("bg-red-900/50 text-white");
-            else
-                classes.push("bg-gray-600/25 text-white");
-        }
-
-        else if (message.deleted) {
-            classes.push("border border-gray-200 text-gray-900 dark:text-white dark:border-gray-700");
-        }
-        else {
-            classes.push("bg-gray-600 text-white");
-        }
-
-        if (messageIndex === 0)
-            classes.push("mt-6");
-        if (isMessageChain(messageIndex) === "top") {
-            if (messageIndex !== 0)
-                classes.push("mt-4");
-
-            classes.push("pt-1 rounded-br");
-        }
-        else if (isMessageChain(messageIndex) === "middle") {
-            classes.push("mt-0 pt-1 rounded-r");
-        }
-        else if (isMessageChain(messageIndex) === "bottom") {
-            classes.push("mt-0 pt-1 rounded-tr");
-        }
-        else {
-            classes.push("mt-4 pt-2");
-        }
-
-        if (message.deleted && !logicStore.darkMode)
-            classes.push("mt-0.5 mb-0.5");
-    }
-    else {
-        classes.push("self-start bg-primary-600 text-white");
-        if (isMessageChain(messageIndex) === "top") {
-            if (messageIndex === 0)
-                classes.push("mt-0");
-            else classes.push("mt-4");
-
-            classes.push("pt-2 rounded-bl");
-        }
-        else if (isMessageChain(messageIndex) === "middle") {
-            classes.push("mt-1 pt-1 rounded-l");
-        }
-        else if (isMessageChain(messageIndex) === "bottom") {
-            classes.push("mt-1 pt-1 rounded-tl");
-        }
-        else {
-            classes.push("mt-4 pt-2");
-        }
-    }
-
-    return classes.join(" ");
+let detachVisibility = () => {};
+function bindVisibility() {
+    detachVisibility();
+    visibility();
+    if (!root.value)
+        return;
+    const document = root.value.ownerDocument;
+    document.addEventListener("visibilitychange", visibility);
+    const observer = new IntersectionObserver(visibility);
+    observer.observe(root.value);
+    detachVisibility = () => {
+        document.removeEventListener("visibilitychange", visibility);
+        observer.disconnect();
+    };
 }
+watch(() => props.isPopupWindow, async () => {
+    conversation.stop();
+    await nextTick();
+    bindVisibility();
+});
+watch(() => logicStore.openedModalCounter, async () => {
+    await nextTick();
+    visibility();
+});
+onMounted(() => {
+    bindVisibility();
+    const refresh = async () => {
+        await conversation.refresh();
+    };
+    const changed = async ({ id }: { id: string }) => {
+        await conversation.messageChanged(id);
+    };
+    disposers.push(subscribeEmergency({ emergencyUpdate: refresh, deploymentCreate: refresh, teamUpdate: refresh, personUpdate: refresh, chatMessageUpdate: changed, chatMessageDelete: changed }));
+    disposers.push(subscribeHubState((event) => {
+        if (event.state === "Connected")
+            return refresh();
+    }, (error) => {
+        operationError.value = errorPresentation(error);
+    }));
+});
+onBeforeUnmount(() => {
+    detachVisibility();
+    disposers.forEach(dispose => dispose());
+});
+watch(typingLabel, label => emit("typing", label), { immediate: true });
+defineExpose({ activity: (text: string) => conversation.activity(text), stop: () => conversation.stop() });
 </script>
 
 <template>
-    <div id="chatBox" ref="chatBox" :class="props.isPopupWindow ? 'h-full' : 'h-[45vh]'" class="flex flex-col overflow-y-scroll">
-        <GlobalErrorText v-if="props.errorLoadingAdditionalMessages" class="flex justify-center py-4" :text="props.errorLoadingAdditionalMessages" />
-        <div v-if="messages.length === 0" class="relative top-1/2">
-            <p class="text-center">
-                {{ t("history_chatTranscriptEmpty") }}
-            </p>
+    <div ref="root" :class="props.isPopupWindow ? 'h-full min-h-0 flex-1' : 'h-[45vh]'" class="flex flex-col">
+        <div v-if="context" class="flex shrink-0 justify-between">
+            <button type="button" @click="latest">
+                {{ t("chat_latest") }}
+            </button>
+            <button v-if="context.newerToken" type="button" @click="conversation.page('newer')">
+                {{ t("chat_loadMore") }}
+            </button>
         </div>
-        <div
-            v-for="(message, index) in sortedMessages"
-            v-else
-            :key="message.id ?? undefined"
-            class="
-                relative flex max-w-[80%] flex-col rounded-lg border border-gray-200 px-2 pb-1
-                lg:px-4
-                dark:border-gray-700
-            "
-            :class="messageClasses(message, index)"
-            @mouseenter="'local' in message ? null : hoveredMessageId = message.id"
-            @mouseleave="'local' in message ? null : hoveredMessageId = undefined"
+        <ChatFeed
+            ref="feed" :items="items" :pins="pinRows" :pin-count="pins.length + (morePins ? 1 : 0)" :more-pins="morePins" :loading-pins="loadingPins"
+            :light-theme="!logicStore.darkMode" :transcript="props.isTranscript" :labels="labels" :actions="actions"
+            :highlight-id="userStore.user.discordId ?? undefined" :highlight-name="userStore.user.rsiHandle ?? undefined"
+            :first-unread-id="firstUnread" :unread-count="unreadCount" @action="action" @jump="jump" @load-older="older"
+            @load-pins="conversation.loadPins(true)" @viewport="viewport" @latest="latest" @dismiss="operationError = ''"
         >
-            <p
-                v-if="!isMessageAuthor(message.senderId) && (!isMessageChain(index) || isMessageChain(index) === 'top')"
-                class="text-sm font-bold"
-                :class="authorNameClasses(message)"
-            >
-                {{ getMessageAuthor(message) }}
-            </p>
-            <DiscordContent
-                :light-theme="false"
-                class="prose mt-1 wrap-break-word"
-                :class="messageBodyClasses(message)"
-                :text="
-                    message.deleted
-                        ? t('tracking_chatMessageDeleted')
-                        : showFullMessage[message.id]
-                            ? message.contents
-                            : truncatedMessage(message)
-                "
-                legacy :highlight-id="props.user.discordId ?? undefined" :highlight-name="props.user.rsiHandle ?? undefined"
-            />
-            <div class="flex items-center justify-between">
-                <p
-                    v-if="(message.contents?.length ?? 0) > 500 && !showFullMessage[message.id]"
-                    class="mt-1 cursor-pointer text-sm font-semibold underline"
-                    @click="
-                        showFullMessage[message.id] = !showFullMessage[message.id];
-                        readMoreClicked = true;
-                    "
-                >
-                    {{ t("tracking_readMore") }}
-                </p>
-                <div class="mt-1 ml-auto flex items-center gap-2 text-xs">
-                    <p v-if="message.edited" :title="timestampToFullDateTimeZone(message.updated)" class="italic">
-                        ({{ t("tracking_edited") }})
-                    </p>
-
-                    <GlobalLocalizedDate :date="message.created" format="toHours" />
-
-                    <div v-if="'error' in message && message.error" :title="t('error_sendingMessage')">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-5 text-white">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
-                        </svg>
-                    </div>
-                </div>
-            </div>
-
-            <ChatMessageToolbar
-                v-if="!isTranscript && isMessageAuthor(message.senderId) && hoveredMessageId === message.id && !message.deleted"
-                @edit-click="emit('editMessage', message.id, message.contents)"
-                @delete-click="emit('deleteMessage', message.id)"
-            />
-        </div>
-
-        <div id="anchor" />
+            <template #notice>
+                <GlobalErrorText :text="operationError" />
+            </template>
+            <template #before>
+                <GlobalErrorText v-if="props.errorLoadingAdditionalMessages" :text="props.errorLoadingAdditionalMessages" />
+            </template>
+        </ChatFeed>
     </div>
 </template>
-
-<style scoped>
-#chatBox * {
-    overflow-anchor: none;
-}
-
-#anchor {
-    overflow-anchor: auto;
-    height: 1px;
-}
-
-.markdown-extras * {
-    border-inline-start-color: #e2e8f0;
-    color: white !important;
-}
-
-.markdown-extras * ::marker {
-    color: white !important;
-}
-</style>
