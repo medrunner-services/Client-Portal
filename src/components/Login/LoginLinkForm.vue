@@ -56,19 +56,19 @@ async function submittingLinkForm(): Promise<void> {
         if (linked.value) {
             formErrorMessage.value = errorPresentation(error, t("login_sessionRenewalFailed"));
         }
-        else if (error.statusCode === 403) {
+        else if (error.status === 403) {
             formErrorMessage.value = errorPresentation(error, t("error_noIdRsiBio"));
             formErrorHelper.value = t("error_noIdRsiBioHelper");
         }
-        else if (error.statusCode === 404) {
+        else if (error.status === 404) {
             formErrorMessage.value = errorPresentation(error, t("error_unknownRsiAccount"));
             formErrorHelper.value = t("error_unknownRsiAccountHelper");
         }
-        else if (error.statusCode === 409) {
+        else if (error.status === 409) {
             formErrorMessage.value = errorPresentation(error, t("error_rsiNewAccountLinked"));
             formErrorHelper.value = t("error_rsiNewAccountLinkedHelper");
         }
-        else if (error.statusCode === 503) {
+        else if (error.status === 503) {
             formErrorMessage.value = errorPresentation(error, t("error_externalAuthServiceDown"));
         }
         else {

@@ -211,7 +211,7 @@ async function sendMessage() {
             }
         }
         else {
-            alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "frontend" }, t("error_failedMessage")));
+            alertStore.newAlert(AlertColors.RED, errorPresentation({ kind: "frontend" }, t("error_failedMessage")));
         }
     }
     catch (error: any) {

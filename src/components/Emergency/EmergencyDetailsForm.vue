@@ -185,7 +185,7 @@ async function submitCurrentStep(): Promise<void> {
     formErrorMessage.value = "";
     try {
         if (!emergencyStore.trackedEmergency) {
-            alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "frontend" }, t("error_failedMessage")));
+            alertStore.newAlert(AlertColors.RED, errorPresentation({ kind: "frontend" }, t("error_failedMessage")));
             return;
         }
         submittingDetails.value = true;
@@ -223,7 +223,7 @@ async function ignoreDetails(): Promise<void> {
     formErrorMessage.value = "";
     try {
         if (!emergencyStore.trackedEmergency) {
-            alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "frontend" }, t("error_failedMessage")));
+            alertStore.newAlert(AlertColors.RED, errorPresentation({ kind: "frontend" }, t("error_failedMessage")));
             return;
         }
 

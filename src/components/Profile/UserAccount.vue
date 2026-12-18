@@ -53,13 +53,13 @@ async function updateUsername() {
             isEditingUsername.value = false;
         }
         catch (error: any) {
-            if (error.statusCode === 451)
+            if (error.status === 451)
                 errorUpdatingUsername.value = errorPresentation(error, t("error_blockedUser"));
-            else if (error.statusCode === 403)
+            else if (error.status === 403)
                 errorUpdatingUsername.value = errorPresentation(error, t("error_noIdRsiBio"));
-            else if (error.statusCode === 404)
+            else if (error.status === 404)
                 errorUpdatingUsername.value = errorPresentation(error, t("error_unknownRsiAccount"));
-            else if (error.statusCode === 409)
+            else if (error.status === 409)
                 errorUpdatingUsername.value = errorPresentation(error, t("error_rsiAccountLinked"));
             else errorUpdatingUsername.value = errorPresentation(error);
         }

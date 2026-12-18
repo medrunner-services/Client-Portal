@@ -109,9 +109,9 @@ async function createToken() {
     }
     catch (error: any) {
         submittingNewToken.value = false;
-        if (error.statusCode === 422)
+        if (error.status === 422)
             errorCreationToken.value = errorPresentation(error, t("error_maxApiTokens"));
-        else if (error.statusCode === 400)
+        else if (error.status === 400)
             errorCreationToken.value = errorPresentation(error, t("error_invalidTokenScope"));
         else
             errorCreationToken.value = errorPresentation(error);
