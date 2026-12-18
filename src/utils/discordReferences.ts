@@ -19,7 +19,7 @@ export function installDiscordReferences(app: App): void {
         client: discordMetadata,
         guildId: import.meta.env.VITE_DISCORD_SERVER_ID,
         link: url => useLogicStore().isDiscordOpenWeb ? url : url.replace(/^https?:\/\/(?=discord\.com\/)/, "discord://"),
-        light: () => !document.documentElement.classList.contains("dark"),
+        light: () => !useLogicStore().darkMode,
         labels: { loading: () => i18n.global.t("discord_loading"), unavailable: () => i18n.global.t("discord_unavailable") },
         timestamp: (seconds, format) => {
             const parsed = new DOMParser().parseFromString(parseMarkdown(`<t:${seconds}:${format}>`), "text/html");
