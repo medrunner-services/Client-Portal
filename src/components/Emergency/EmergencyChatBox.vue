@@ -150,7 +150,7 @@ onMounted(async () => {
             return;
         if (emergencyStore.trackedEmergency)
             emergencyStore.trackedEmergencyMessages = (await emergencyStore.fetchChatHistory(emergencyStore.trackedEmergency.id)).data;
-    }));
+    }, error => alertStore.newAlert(AlertColors.RED, errorPresentation(error, t("error_globalLoading")), false, "warning", 5000)));
 });
 
 const isInvalidChatInput = computed(() => {

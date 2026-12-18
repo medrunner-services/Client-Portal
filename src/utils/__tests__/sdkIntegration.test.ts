@@ -1,5 +1,5 @@
 import type { HubConnection } from "@microsoft/signalr";
-import { createHttpClient, DateOnly, HttpModels } from "@medrunner/api-sdk";
+import { ApiFailure, createHttpClient, DateOnly, HttpModels } from "@medrunner/api-sdk";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useEmergencyStore } from "@/stores/emergencyStore";
@@ -7,7 +7,7 @@ import { useUserStore } from "@/stores/userStore";
 import { authTokenGrant } from "@/utils/authDiagnostics";
 import { createOptimisticClientMessage } from "@/utils/functions/chatMessageFunctions";
 import { timestampMillis, timestampToDate } from "@/utils/functions/dateTimeFunctions";
-import { api, credentials, emergencySession, initializeApi, initializeWebsocket, subscribeEmergency } from "@/utils/medrunnerClient";
+import { api, credentials, emergencySession, initializeApi, initializeWebsocket, subscribeEmergency, subscribeHubState } from "@/utils/medrunnerClient";
 
 const transport = vi.hoisted(() => ({
     connections: [] as {
@@ -15,6 +15,7 @@ const transport = vi.hoisted(() => ({
         handlers: Map<string, Set<(...args: unknown[]) => Promise<void>>>;
         start: ReturnType<typeof vi.fn>;
         stop: ReturnType<typeof vi.fn>;
+        onreconnected: ReturnType<typeof vi.fn>;
     }[],
 }));
 
@@ -174,4 +175,39 @@ it("sends generated mutation requests and retains terminal server diagnostics", 
         await expect(operation()).rejects.toMatchObject({ kind: "http", status: 503, requestId: "mutation-attempt" });
     }
     expect(fetch).toHaveBeenCalledTimes(operations.length);
+});
+
+it.each(["sync", "async"])("reports %s reconnect failures and removes its state listener", async (kind) => {
+    initializeApi("https://api.medrunner.invalid");
+    const failure = new ApiFailure("http", "Client_Get", { status: 503, headers: new Headers({ "X-Request-ID": "reconnect-attempt" }) });
+    const report = vi.fn();
+    const observer = vi.fn(() => {
+        if (kind === "sync")
+            throw failure;
+        return Promise.reject(failure);
+    });
+    const dispose = subscribeHubState(observer, report);
+    const reconnect = transport.connections.at(-1)!.onreconnected.mock.calls[0][0];
+    reconnect("connection");
+    await vi.waitFor(() => expect(report).toHaveBeenCalledWith(failure));
+    expect(failure.requestId).toBe("reconnect-attempt");
+    dispose();
+    reconnect("replacement");
+    expect(observer).toHaveBeenCalledOnce();
+});
+
+it("does not report an obsolete reconnect failure after disposal", async () => {
+    initializeApi("https://api.medrunner.invalid");
+    let reject!: (error: Error) => void;
+    const pending = new Promise<void>((_resolve, fail) => {
+        reject = fail;
+    });
+    const report = vi.fn();
+    const dispose = subscribeHubState(() => pending, report);
+    transport.connections.at(-1)!.onreconnected.mock.calls[0][0]("connection");
+    dispose();
+    reject(new Error("Obsolete session"));
+    await pending.catch(() => {});
+    await Promise.resolve();
+    expect(report).not.toHaveBeenCalled();
 });

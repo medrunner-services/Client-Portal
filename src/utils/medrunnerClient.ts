@@ -34,11 +34,24 @@ export function subscribeEmergency(receiver: Partial<Receiver>): () => void {
     const registration = emergencySession.register({ ...ignoredNotifications, ...receiver });
     return () => registration.dispose();
 }
-export function subscribeHubState(observer: (event: HubStateChange) => void | Promise<void>): () => void {
+export function subscribeHubState(observer: (event: HubStateChange) => void | Promise<void>, onError: (error: unknown) => void): () => void {
+    let active = true;
+    const report = (error: unknown) => {
+        if (active)
+            onError(error);
+    };
     const subscription = emergencySession.subscribe((event) => {
-        void observer(event);
+        try {
+            void Promise.resolve(observer(event)).catch(report);
+        }
+        catch (error) {
+            report(error);
+        }
     });
-    return () => subscription.dispose();
+    return () => {
+        active = false;
+        subscription.dispose();
+    };
 }
 
 export function initializeApi(baseUrl: string = import.meta.env.VITE_API_URL) {

@@ -138,7 +138,7 @@ export async function initializeApp(apiConnected: boolean): Promise<void> {
             else if (state === HubConnectionState.Disconnected) {
                 logicStore.currentWSState = WSState.DISCONNECTED;
             }
-        });
+        }, showRuntimeFailure);
         disposeAppEvents = () => {
             events();
             connection();
