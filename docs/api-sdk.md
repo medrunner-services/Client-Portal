@@ -1,7 +1,7 @@
 # API SDK integration
 
-The portal pins the immutable `@medrunner/api-sdk@3.0.0-dev.1` release from
-Medrunner-API commit `77a96de945bc3a915d787b93cda09ddb96c7090e`.
+The portal pins the immutable `@medrunner/api-sdk@3.0.0-dev.2` release from
+Medrunner-API commit `caa418cedd54ebc08feabcc36b05bb4b09145baa`.
 Install with `pnpm install --frozen-lockfile`; the lockfile contains no legacy API client.
 
 `src/utils/medrunnerClient.ts` composes one cookie session for generated HTTP

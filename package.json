@@ -4,6 +4,9 @@
     "version": "2.10.0",
     "private": false,
     "packageManager": "pnpm@11.21.0",
+    "engines": {
+        "node": ">=26 <27"
+    },
     "scripts": {
         "dev": "vite",
         "dev-network": "vite --host --mode development-network",
@@ -24,7 +27,7 @@
     "dependencies": {
         "@elastic/apm-rum-vue": "2.1.14",
         "@intlify/unplugin-vue-i18n": "11.2.9",
-        "@medrunner/api-sdk": "3.0.0-dev.1",
+        "@medrunner/api-sdk": "3.0.0-dev.2",
         "@microsoft/signalr": "10.0.0",
         "@tailwindcss/vite": "4.3.0",
         "@vueform/multiselect": "2.6.11",
