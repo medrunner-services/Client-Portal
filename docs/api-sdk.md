@@ -37,4 +37,4 @@ SDK integration regressions cover concurrent cookie renewal, decoded notificatio
 cleanup, pre-initialization auth decoding, Vue state/native dates, and rejected sign-out.
 The timeline suite uses real `DateOnly` values and can be run with different `TZ` values.
 
-Discord references use the generated `api.discord.entities.resolve.post({ references })` operation. The API owns metadata caching and record-agnostic lookup; the shared renderer receives results through the portal adapter. Deploy the private bot endpoint and additive API before upgrading portal consumers. Rollback restores the prior portal revision and its lockfile; existing API operations remain compatible.
+Discord references use the generated `api.discord.entities.resolve.post({ references })` operation. The API owns metadata caching and record-agnostic lookup; the shared renderer receives results through the portal adapter. Deploy the RabbitMQ query responder and additive API before upgrading portal consumers. Rollback restores the prior portal revision and its lockfile; existing API operations remain compatible.
