@@ -6,6 +6,10 @@ This portal brings the medrunner experience to the web!
 
 See [deployment setup and migration](docs/deployment.md) for Cloudflare Pages delivery, environment values, and semantic-release versioning. Production `release/stable` keeps npm; staging `main` uses pnpm.
 
+## API integration
+
+See [SDK integration](docs/api-sdk.md) for credentials, typed notifications, native dates and verification.
+
 ## Project Setup
 
 ```sh

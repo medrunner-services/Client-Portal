@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { Level, Responder } from "@medrunner/api-client";
-import { Class } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
+
+import { Class } from "@medrunner/api-sdk";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -23,11 +24,11 @@ const displayCancelEmergencyModal = ref(false);
 const showMissionDebugInfo = ref(false);
 const isEmergencyIDCopied = ref(false);
 
-function responderTeamToClassTeam(array: Responder[]): Record<number, Responder[]> {
-    const transformedObj: Record<number, Responder[]> = {};
+function responderTeamToClassTeam(array: HttpModels.Responder[] | null | undefined): Record<number, HttpModels.Responder[]> {
+    const transformedObj: Record<number, HttpModels.Responder[]> = {};
 
-    array.forEach((TeamMember) => {
-        const { class: classValue } = TeamMember;
+    array?.forEach((TeamMember) => {
+        const classValue = TeamMember.classEscaped ?? Class.None;
 
         if (!transformedObj[classValue]) {
             transformedObj[classValue] = [];
@@ -39,26 +40,26 @@ function responderTeamToClassTeam(array: Responder[]): Record<number, Responder[
     return transformedObj;
 }
 
-function getResponderLevel(id: string): Level | undefined {
+function getResponderLevel(id: string | null | undefined): number | undefined {
     if (emergencyStore.trackedEmergencyTeamDetails) {
-        const responder = emergencyStore.trackedEmergencyTeamDetails.stats.find(responder => responder.id === id);
+        const responder = emergencyStore.trackedEmergencyTeamDetails.stats?.find(responder => responder.id === id);
         if (responder)
-            return responder.level;
+            return responder.level ?? undefined;
         else return undefined;
     }
 }
 
-function getClassString(userClass: Class): string {
+function getClassString(userClass: number | null | undefined): string {
     switch (userClass) {
-        case Class.MEDIC:
+        case Class.Medic:
             return t("tracking_classMedic");
-        case Class.SECURITY:
+        case Class.Security:
             return t("tracking_classSecurity");
-        case Class.PILOT:
+        case Class.Pilot:
             return t("tracking_classPilot");
-        case Class.LEAD:
+        case Class.Lead:
             return t("tracking_classLead");
-        case Class.QRF:
+        case Class.Qrf:
             return t("tracking_classQRF");
 
         default:
@@ -66,8 +67,8 @@ function getClassString(userClass: Class): string {
     }
 }
 
-async function addTextToClipboard(text: string) {
-    await navigator.clipboard.writeText(text);
+async function addTextToClipboard(text: string | null | undefined) {
+    await navigator.clipboard.writeText(text ?? "");
     isEmergencyIDCopied.value = true;
     setTimeout(() => {
         isEmergencyIDCopied.value = false;
@@ -77,10 +78,10 @@ async function addTextToClipboard(text: string) {
 const teamStringRegex = /, ([^,]*)$/;
 
 const getAssignedTeamsString = computed(() => {
-    if (emergencyStore.trackedEmergency && emergencyStore.trackedEmergency.respondingTeams.length > 0) {
-        const teamNames = emergencyStore.trackedEmergency.respondingTeams
+    if (emergencyStore.trackedEmergency && (emergencyStore.trackedEmergency.respondingTeams?.length ?? 0) > 0) {
+        const teamNames = (emergencyStore.trackedEmergency.respondingTeams ?? [])
             .slice()
-            .sort((a, b) => a.teamName.localeCompare(b.teamName))
+            .sort((a, b) => (a.teamName ?? "").localeCompare(b.teamName ?? ""))
             .map(team => team.teamName);
 
         const teamNamesString = teamNames.join(", ").replace(teamStringRegex, " and $1");
@@ -100,7 +101,7 @@ const getAssignedTeamsString = computed(() => {
 
 const showSuccessRate = computed(() => {
     const rate = emergencyStore.trackedEmergencyTeamDetails?.aggregatedSuccessRate;
-    return emergencyStore.trackedEmergency && emergencyStore.trackedEmergency.respondingTeam.staff.length >= 3
+    return emergencyStore.trackedEmergency && (emergencyStore.trackedEmergency.respondingTeam?.staff?.length ?? 0) >= 3
         && rate !== null && rate !== undefined && Number(rate) >= 0;
 });
 </script>
@@ -167,7 +168,7 @@ const showSuccessRate = computed(() => {
                 </div>
             </div>
 
-            <div v-if="emergencyStore.trackedEmergency.respondingTeam.staff.length > 0 && emergencyStore.trackedEmergencyTeamDetails">
+            <div v-if="(emergencyStore.trackedEmergency.respondingTeam?.staff?.length ?? 0) > 0 && emergencyStore.trackedEmergencyTeamDetails">
                 <p class="mt-8 font-Mohave text-2xl font-bold">
                     {{ t("tracking_responders") }}
                 </p>
@@ -199,23 +200,23 @@ const showSuccessRate = computed(() => {
                     "
                 >
                     <div
-                        v-for="responderClass in responderTeamToClassTeam(emergencyStore.trackedEmergency.respondingTeam.staff)"
-                        :key="responderClass[0].class"
+                        v-for="responderClass in responderTeamToClassTeam(emergencyStore.trackedEmergency.respondingTeam?.staff)"
+                        :key="responderClass[0].classEscaped ?? undefined"
                         class="
                             rounded-lg bg-gray-100 p-2 shadow-sm
                             dark:bg-gray-700
                         "
                     >
                         <div class="flex gap-2">
-                            <img :src="`/icons/classIcon_${responderClass[0].class}.svg`" alt="Class icon" class="size-7">
+                            <img :src="`/icons/classIcon_${responderClass[0].classEscaped}.svg`" alt="Class icon" class="size-7">
                             <p class="text-lg font-semibold">
-                                {{ getClassString(responderClass[0].class) }}
+                                {{ getClassString(responderClass[0].classEscaped) }}
                             </p>
                         </div>
 
                         <ul class="mt-2 list-none">
-                            <li v-for="responder in responderClass" :key="responder.id" class="mt-1">
-                                <EmergencyResponderStaffName :name="responder.rsiHandle" :level="getResponderLevel(responder.id)" />
+                            <li v-for="responder in responderClass" :key="responder.id ?? undefined" class="mt-1">
+                                <EmergencyResponderStaffName :name="responder.rsiHandle ?? undefined" :level="getResponderLevel(responder.id)" />
                             </li>
                         </ul>
                     </div>

@@ -1,11 +1,4 @@
-import {
-    CancellationReason,
-    CodeType,
-    MissionStatus,
-    ResponseRating,
-    ThreatLevel,
-    TokenScope,
-} from "@medrunner/api-client";
+import { CancellationReason, CodeType, MissionStatus, Rating, Scopes, ThreatLevel } from "@medrunner/api-sdk";
 
 import { i18n } from "@/i18n.ts";
 
@@ -43,14 +36,14 @@ export function getLanguageString(languageLocal: string): string {
     }
 }
 
-export function getThreatString(level: ThreatLevel): string {
+export function getThreatString(level: number | null | undefined): string {
     const { t } = i18n.global;
     switch (level) {
-        case ThreatLevel.LOW:
+        case ThreatLevel.Low:
             return t("history_low");
-        case ThreatLevel.MEDIUM:
+        case ThreatLevel.Medium:
             return t("history_medium");
-        case ThreatLevel.HIGH:
+        case ThreatLevel.High:
             return t("history_high");
 
         default:
@@ -58,12 +51,12 @@ export function getThreatString(level: ThreatLevel): string {
     }
 }
 
-export function getRatingString(rating: ResponseRating): string {
+export function getRatingString(rating: number | null | undefined): string {
     const { t } = i18n.global;
     switch (rating) {
-        case ResponseRating.GOOD:
+        case Rating.Good:
             return t("history_good");
-        case ResponseRating.BAD:
+        case Rating.Bad:
             return t("history_bad");
 
         default:
@@ -71,18 +64,18 @@ export function getRatingString(rating: ResponseRating): string {
     }
 }
 
-export function getCancelReasonString(reason: CancellationReason): string {
+export function getCancelReasonString(reason: number | null | undefined): string {
     const { t } = i18n.global;
     switch (reason) {
-        case CancellationReason.RESCUED:
+        case CancellationReason.Rescued:
             return t("history_rescued");
-        case CancellationReason.SUCCUMBED_TO_WOUNDS:
+        case CancellationReason.SuccumbedToWounds:
             return t("history_bledOut");
-        case CancellationReason.SERVER_ERROR:
+        case CancellationReason.ServerError:
             return t("history_serverIssue");
-        case CancellationReason.RESPAWNED:
+        case CancellationReason.Respawned:
             return t("history_respawned");
-        case CancellationReason.OTHER:
+        case CancellationReason.Other:
             return t("history_other");
 
         default:
@@ -90,38 +83,38 @@ export function getCancelReasonString(reason: CancellationReason): string {
     }
 }
 
-export function getStatusString(id: MissionStatus): string {
+export function getStatusString(id: number | null | undefined): string {
     const { t } = i18n.global;
     switch (id) {
-        case MissionStatus.CREATED:
+        case MissionStatus.Created:
             return t("history_created");
-        case MissionStatus.RECEIVED:
+        case MissionStatus.Received:
             return t("history_received");
-        case MissionStatus.IN_PROGRESS:
+        case MissionStatus.InProgress:
             return t("history_inProgress");
-        case MissionStatus.SUCCESS:
+        case MissionStatus.Success:
             return t("history_completed");
-        case MissionStatus.FAILED:
+        case MissionStatus.Failed:
             return t("history_failed");
-        case MissionStatus.NO_CONTACT:
+        case MissionStatus.NoContact:
             return t("history_noContact");
-        case MissionStatus.CANCELED:
+        case MissionStatus.Canceled:
             return t("history_canceled");
-        case MissionStatus.REFUSED:
+        case MissionStatus.Refused:
             return t("history_refused");
-        case MissionStatus.ABORTED:
+        case MissionStatus.Aborted:
             return t("history_aborted");
-        case MissionStatus.SERVER_ERROR:
+        case MissionStatus.ServerError:
             return t("history_serverError");
         default:
             return t("tracking_unknown");
     }
 }
 
-export function getCodeTypeString(type: CodeType): string {
+export function getCodeTypeString(type: number | null | undefined): string {
     const { t } = i18n.global;
     switch (type) {
-        case CodeType.CITIZEN_CON_2954:
+        case CodeType.CitizenCon2954:
             return "CitizenCon 2954";
 
         default:
@@ -129,7 +122,7 @@ export function getCodeTypeString(type: CodeType): string {
     }
 }
 
-export function getEmergencyStatusTitle(status: number): string {
+export function getEmergencyStatusTitle(status: number | null | undefined): string {
     const { t } = i18n.global;
     switch (status) {
         case 1:
@@ -155,7 +148,7 @@ export function getEmergencyStatusTitle(status: number): string {
     }
 }
 
-export function getEmergencyStatusSubtitle(status: number): string {
+export function getEmergencyStatusSubtitle(status: number | null | undefined): string {
     const { t } = i18n.global;
     switch (status) {
         case 1:
@@ -184,25 +177,25 @@ export function getEmergencyStatusSubtitle(status: number): string {
 export function getTokenScopeString(scope: string): string {
     const { t } = i18n.global;
     switch (scope) {
-        case TokenScope.CLIENT_READ:
+        case Scopes.ClientRead:
             return "Client Read";
-        case TokenScope.CLIENT_WRITE:
+        case Scopes.ClientWrite:
             return "Client Write";
-        case TokenScope.CLIENT_PROFILE_READ:
+        case Scopes.ProfileClientRead:
             return "Client Profile Read";
-        case TokenScope.CLIENT_PROFILE_WRITE:
+        case Scopes.ProfileClientWrite:
             return "Client Profile Write";
-        case TokenScope.CLIENT_ORGSETTINGS_READ:
+        case Scopes.OrgSettingsClientRead:
             return "Public Organization Settings Read";
-        case TokenScope.STAFF_READ:
+        case Scopes.StaffRead:
             return "Staff Read";
-        case TokenScope.STAFF_WRITE:
+        case Scopes.StaffWrite:
             return "Staff Write";
-        case TokenScope.STAFF_PROFILE_READ:
+        case Scopes.ProfileStaffRead:
             return "Staff Profile Read";
-        case TokenScope.STAFF_PROFILE_WRITE:
+        case Scopes.ProfileStaffWrite:
             return "Staff Profile Write";
-        case TokenScope.STAFF_ORGSETTINGS_READ:
+        case Scopes.OrgSettingsStaffRead:
             return "Staff Organization Settings And Statistics Read";
 
         default:
@@ -210,23 +203,23 @@ export function getTokenScopeString(scope: string): string {
     }
 }
 
-export function getStatusColor(id: MissionStatus): string {
+export function getStatusColor(id: number | null | undefined): string {
     switch (id) {
-        case MissionStatus.SUCCESS:
+        case MissionStatus.Success:
             return "bg-emerald-100 text-emerald-800";
-        case MissionStatus.FAILED:
+        case MissionStatus.Failed:
             return "bg-red-100 text-red-800";
-        case MissionStatus.NO_CONTACT:
+        case MissionStatus.NoContact:
             return "bg-blue-100 text-blue-800";
-        case MissionStatus.CANCELED:
+        case MissionStatus.Canceled:
             return "bg-orange-100 text-orange-800";
-        case MissionStatus.REFUSED:
+        case MissionStatus.Refused:
             return "bg-violet-100 text-violet-800";
-        case MissionStatus.ABORTED:
+        case MissionStatus.Aborted:
             return "bg-teal-100 text-teal-800";
-        case MissionStatus.SERVER_ERROR:
+        case MissionStatus.ServerError:
             return "bg-pink-100 text-pink-800";
-        case MissionStatus.CREATED || MissionStatus.RECEIVED || MissionStatus.IN_PROGRESS:
+        case MissionStatus.Created || MissionStatus.Received || MissionStatus.InProgress:
             return "bg-slate-100 text-slate-800";
         default:
             return "bg-gray-100 text-gray-800";

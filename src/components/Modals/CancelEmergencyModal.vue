@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 
-import { CancellationReason } from "@medrunner/api-client";
+import { CancellationReason } from "@medrunner/api-sdk";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -17,28 +17,28 @@ const emit = defineEmits(["emergencyCanceled", "close"]);
 const emergencyStore = useEmergencyStore();
 const { t } = useI18n();
 
-const inputCancelReason = ref<CancellationReason | "">("");
+const inputCancelReason = ref<number | "">("");
 const cancelingEmergency = ref(false);
 const errorCancelingEmergency = ref<ErrorPresentation>("");
 
 const selectOptions = [
     { value: "", label: t("tracking_selectAReason"), hidden: true },
-    { value: CancellationReason.RESCUED, label: getCancelReasonString(CancellationReason.RESCUED) },
+    { value: CancellationReason.Rescued, label: getCancelReasonString(CancellationReason.Rescued) },
     {
-        value: CancellationReason.SUCCUMBED_TO_WOUNDS,
-        label: getCancelReasonString(CancellationReason.SUCCUMBED_TO_WOUNDS),
+        value: CancellationReason.SuccumbedToWounds,
+        label: getCancelReasonString(CancellationReason.SuccumbedToWounds),
     },
     {
-        value: CancellationReason.SERVER_ERROR,
-        label: getCancelReasonString(CancellationReason.SERVER_ERROR),
+        value: CancellationReason.ServerError,
+        label: getCancelReasonString(CancellationReason.ServerError),
     },
     {
-        value: CancellationReason.RESPAWNED,
-        label: getCancelReasonString(CancellationReason.RESPAWNED),
+        value: CancellationReason.Respawned,
+        label: getCancelReasonString(CancellationReason.Respawned),
     },
     {
-        value: CancellationReason.OTHER,
-        label: getCancelReasonString(CancellationReason.OTHER),
+        value: CancellationReason.Other,
+        label: getCancelReasonString(CancellationReason.Other),
     },
 ];
 

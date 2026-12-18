@@ -1,5 +1,4 @@
-import type { Deployment } from "@medrunner/api-client";
-import { MissionStatus } from "@medrunner/api-client";
+import { MissionStatus } from "@medrunner/api-sdk";
 import { HubConnectionState } from "@microsoft/signalr";
 import { WSState } from "@/@types/types.ts";
 
@@ -11,7 +10,7 @@ import { presentFailure, runtimeFailure } from "@/utils/errorDiagnostics";
 import { clearSessionExpirations, isSessionRejected } from "@/utils/functions/sessionFunctions.ts";
 import { showRuntimeFailure } from "@/utils/functions/stringFunctions";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
-import { ws } from "@/utils/medrunnerClient";
+import { subscribeEmergency, subscribeHubState, ws } from "@/utils/medrunnerClient";
 import {
     initializeAnalytics,
     initializeMedrunnerSettings,
@@ -25,6 +24,8 @@ import {
 import { deploymentCreate } from "@/utils/websocket/deploymentCreate.ts";
 import { orgSettingsUpdate } from "@/utils/websocket/orgSettingsUpdate.ts";
 import { personUpdate } from "@/utils/websocket/personUpdate.ts";
+
+let disposeAppEvents: (() => void) | undefined;
 
 export async function initializeApp(apiConnected: boolean): Promise<void> {
     const userStore = useUserStore();
@@ -74,7 +75,7 @@ export async function initializeApp(apiConnected: boolean): Promise<void> {
 
         try {
             const lastConfirmedEmergencyWarning = userStore.syncedSettings.lastConfirmedWarningId;
-            const warningEmergency = await userStore.fetchUserClientEmergencyHistory(1, undefined, undefined, [MissionStatus.NO_CONTACT]);
+            const warningEmergency = await userStore.fetchUserClientEmergencyHistory(1, undefined, undefined, [MissionStatus.NoContact]);
 
             if (
                 warningEmergency.data.length > 0
@@ -104,48 +105,44 @@ export async function initializeApp(apiConnected: boolean): Promise<void> {
     }
 
     if (ws && ws.state === HubConnectionState.Connected) {
-        ws.on("PersonUpdate", async () => {
-            await personUpdate();
+        disposeAppEvents?.();
+        const events = subscribeEmergency({
+            personUpdate: async () => { await personUpdate(); },
+            orgSettingsUpdate: async () => { await orgSettingsUpdate(); },
+            deploymentCreate: async (deployment) => { deploymentCreate(deployment); },
         });
+        const connection = subscribeHubState(async ({ state }) => {
+            if (state === HubConnectionState.Connected) {
+                logicStore.currentWSState = WSState.HEALTHY;
 
-        ws.on("OrgSettingsUpdate", async () => {
-            await orgSettingsUpdate();
-        });
-
-        ws.on("DeploymentCreate", (newDeployment: Deployment) => {
-            deploymentCreate(newDeployment);
-        });
-
-        ws.onreconnected(async () => {
-            logicStore.currentWSState = WSState.HEALTHY;
-
-            userStore.user = await userStore.fetchUser();
-            if (userStore.user.clientPortalPreferencesBlob) {
-                userStore.syncedSettings = {
-                    ...userStore.syncedSettings,
-                    ...JSON.parse(userStore.user.clientPortalPreferencesBlob),
-                };
-            }
-
-            if (userStore.user.activeEmergency) {
-                try {
-                    emergencyStore.trackedEmergency = await emergencyStore.refreshEmergencyForEvent(userStore.user.activeEmergency);
+                userStore.user = await userStore.fetchUser();
+                if (userStore.user.clientPortalPreferencesBlob) {
+                    userStore.syncedSettings = {
+                        ...userStore.syncedSettings,
+                        ...JSON.parse(userStore.user.clientPortalPreferencesBlob),
+                    };
                 }
-                catch (_error) {
+
+                if (userStore.user.activeEmergency) {
+                    try {
+                        emergencyStore.trackedEmergency = await emergencyStore.refreshEmergencyForEvent(userStore.user.activeEmergency);
+                    }
+                    catch (_error) {
                     // Keep a recovered websocket healthy when its background detail refresh fails.
+                    }
                 }
             }
-        });
-
-        ws.onreconnecting((error) => {
-            if (error) {
+            else if (state === HubConnectionState.Reconnecting) {
                 logicStore.currentWSState = WSState.RECONNECTING;
             }
-        });
-
-        ws.onclose(() => {
-            logicStore.currentWSState = WSState.DISCONNECTED;
-        });
+            else if (state === HubConnectionState.Disconnected) {
+                logicStore.currentWSState = WSState.DISCONNECTED;
+            }
+        }, showRuntimeFailure);
+        disposeAppEvents = () => {
+            events();
+            connection();
+        };
     }
     else if (ws && ws.state === HubConnectionState.Disconnected) {
         logicStore.currentWSState = WSState.DISCONNECTED;

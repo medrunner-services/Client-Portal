@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 
-import { ThreatLevel } from "@medrunner/api-client";
+import { ThreatLevel } from "@medrunner/api-sdk";
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -45,7 +45,7 @@ const isEmergenciesDisabled = computed(() => {
 });
 
 const selectableLocations = computed(() => {
-    const locations = logicStore.medrunnerSettings?.locationSettings.locations ?? [];
+    const locations = logicStore.medrunnerSettings?.locationSettings?.locations ?? [];
 
     return [
         { value: "", label: t("formDetailed_placeholderLocation"), hidden: true },
@@ -74,7 +74,7 @@ async function submitEmergency() {
     try {
         formSubmittingEmergency.value = true;
 
-        const currentLocations = logicStore.medrunnerSettings?.locationSettings.locations ?? [];
+        const currentLocations = logicStore.medrunnerSettings?.locationSettings?.locations ?? [];
         const response = await submitEmergencyRequest(
             currentLocations,
             {
@@ -159,10 +159,10 @@ async function submitEmergency() {
                     :disabled="isEmergenciesDisabled"
                     :options="[
                         { value: '', label: t('form_assessTheThreat'), hidden: true },
-                        { value: ThreatLevel.UNKNOWN.toString(), label: t('form_unknownThreat') },
-                        { value: ThreatLevel.LOW.toString(), label: t('form_lowThreat') },
-                        { value: ThreatLevel.MEDIUM.toString(), label: t('form_mediumThreat') },
-                        { value: ThreatLevel.HIGH.toString(), label: t('form_highThreat') },
+                        { value: ThreatLevel.Unknown.toString(), label: t('form_unknownThreat') },
+                        { value: ThreatLevel.Low.toString(), label: t('form_lowThreat') },
+                        { value: ThreatLevel.Medium.toString(), label: t('form_mediumThreat') },
+                        { value: ThreatLevel.High.toString(), label: t('form_highThreat') },
                     ]"
                     :required="true"
                     :label="t('form_threatLevel')"

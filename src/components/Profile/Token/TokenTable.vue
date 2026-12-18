@@ -1,15 +1,16 @@
 <script setup lang="ts">
-import type { ApiToken } from "@medrunner/api-client";
-
+import type { HttpModels } from "@medrunner/api-sdk";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+
 import { onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-
 import CreateTokenModal from "@/components/Modals/CreateTokenModal.vue";
+
 import TokenTableRow from "@/components/Profile/Token/TokenTableRow.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalLoader from "@/components/utils/GlobalLoader.vue";
 import { useUserStore } from "@/stores/userStore";
+import { timestampMillis } from "@/utils/functions/dateTimeFunctions.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
 
 const props = defineProps<Props>();
@@ -22,7 +23,7 @@ export interface Props {
 }
 const loadingTokens = ref(false);
 const loadingTokensError = ref<ErrorPresentation>("");
-const userTokens = ref<ApiToken[]>([]);
+const userTokens = ref<HttpModels.ApiToken[]>([]);
 const parentRowsDiv = ref<HTMLDivElement | null>(null);
 
 onMounted(async () => {
@@ -34,7 +35,7 @@ async function getTokens(): Promise<void> {
     loadingTokens.value = true;
     try {
         const apiTokens = await userStore.fetchUserApiTokens();
-        userTokens.value = apiTokens.sort((a, b) => (a.created > b.created ? -1 : 1));
+        userTokens.value = apiTokens.sort((a, b) => (timestampMillis(a.created) > timestampMillis(b.created) ? -1 : 1));
     }
     catch (error: any) {
         loadingTokensError.value = errorPresentation(error);
@@ -94,7 +95,7 @@ function deletedToken(id: string): void {
                     <div v-else-if="userTokens.length > 0" ref="parentRowsDiv">
                         <TokenTableRow
                             v-for="token in userTokens"
-                            :key="token.id"
+                            :key="token.id ?? undefined"
                             :token="token"
                             :parent-div="parentRowsDiv"
                             @token-deleted="

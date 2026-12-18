@@ -20,7 +20,7 @@ async function loginFailure(code: string, error: unknown) {
 onMounted(async () => {
     if (!route.query.code) {
         if (route.query.error)
-            await loginFailure(`discord_${route.query.error as string}`, { failureKind: "frontend" });
+            await loginFailure(`discord_${route.query.error as string}`, { kind: "frontend" });
         else
             await router.push("/login");
         return;
@@ -42,17 +42,19 @@ onMounted(async () => {
             await loginFailure(code, await authResponseFailure(response));
             return;
         }
-        const grant = await authTokenGrant(response);
-        localStorage.setItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION, grant.accessTokenExpiration);
-        if (grant.refreshTokenExpiration === null)
+        const grant = await authTokenGrant(response, registration ? "Auth_Register" : "Auth_Auth");
+        if (!grant.accessTokenExpiration)
+            throw new TypeError("Missing access expiration");
+        localStorage.setItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION, grant.accessTokenExpiration.toISOString());
+        if (grant.refreshTokenExpiration == null)
             localStorage.removeItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
         else
-            localStorage.setItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION, grant.refreshTokenExpiration);
+            localStorage.setItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION, grant.refreshTokenExpiration.toISOString());
         initializeApi();
         await initializeWebsocket();
         await initializeApp(true);
         if (!userStore.isAuthenticated) {
-            await loginFailure("generic", runtimeFailure.value ?? { failureKind: "frontend" });
+            await loginFailure("generic", runtimeFailure.value ?? { kind: "frontend" });
             return;
         }
         if (route.query.state && route.query.state !== "undefined")

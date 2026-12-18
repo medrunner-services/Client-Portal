@@ -1,19 +1,19 @@
-import type { ApiResponse, Person, Responder } from "@medrunner/api-client";
-import { AccountDeactivationReason, Class, PersonType, UserRoles } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
+import { AccountDeactivationReason, ApiFailure, Class, PersonType, UserRoles } from "@medrunner/api-sdk";
 import { expect, it } from "vitest";
 
 import { errorString, replaceAtMentions } from "@/utils/functions/stringFunctions.ts";
 
-const userWithoutRsiHandle: Person = {
+const userWithoutRsiHandle: HttpModels.Person = {
     id: "client",
     created: "2026-09-15T10:00:00.000Z",
     updated: "2026-09-15T10:00:00.000Z",
     discordId: "123",
     rsiHandle: null,
-    roles: UserRoles.CLIENT,
-    personType: PersonType.CLIENT,
+    roles: UserRoles.Client,
+    personType: PersonType.Client,
     active: true,
-    deactivationReason: AccountDeactivationReason.NONE,
+    deactivationReason: AccountDeactivationReason.None,
     clientStats: {
         missions: {
             success: 0,
@@ -41,33 +41,31 @@ it("does not create a literal null mention for a user without an RSI handle", ()
 });
 
 it("uses a ProblemDetails title for a generic API failure", () => {
-    const error: ApiResponse = {
-        success: false,
-        statusCode: 422,
-        problemDetails: {
+    const error = new ApiFailure("http", "Emergency_Create", {
+        status: 422,
+        body: {
             title: "The selected location cannot receive emergency reports",
             status: 422,
         },
-    };
+    });
 
     expect(errorString(error)).toBe("The selected location cannot receive emergency reports (422)");
 });
 
 it("preserves an explicit local message over an API problem title", () => {
-    const error: ApiResponse = {
-        success: false,
-        statusCode: 403,
-        problemDetails: {
+    const error = new ApiFailure("http", "Client_Get", {
+        status: 403,
+        body: {
             title: "You do not have permission to perform this action",
             status: 403,
         },
-    };
+    });
 
     expect(errorString(error, "Your account is blocked")).toBe("Your account is blocked (403)");
 });
 
 it("matches a non-null RSI handle literally in HTML messages", () => {
-    const userWithRegexSyntaxInHandle: Person = {
+    const userWithRegexSyntaxInHandle: HttpModels.Person = {
         ...userWithoutRsiHandle,
         rsiHandle: "a.b$&",
     };
@@ -77,7 +75,7 @@ it("matches a non-null RSI handle literally in HTML messages", () => {
 });
 
 it("preserves replacement syntax in a non-null RSI handle in plain-text messages", () => {
-    const userWithReplacementSyntaxInHandle: Person = {
+    const userWithReplacementSyntaxInHandle: HttpModels.Person = {
         ...userWithoutRsiHandle,
         rsiHandle: "a.b$&",
     };
@@ -87,7 +85,7 @@ it("preserves replacement syntax in a non-null RSI handle in plain-text messages
 });
 
 it("escapes the current-user handle while preserving highlighted mentions and message HTML", () => {
-    const userWithHtmlInHandle: Person = {
+    const userWithHtmlInHandle: HttpModels.Person = {
         ...userWithoutRsiHandle,
         rsiHandle: "<img src=x onerror=\"alert(1)\">&",
     };
@@ -106,11 +104,11 @@ it("escapes the current-user handle while preserving highlighted mentions and me
 });
 
 it("escapes a responder handle while preserving plain-text mentions and message HTML", () => {
-    const responderWithHtmlInHandle: Responder = {
+    const responderWithHtmlInHandle: HttpModels.Responder = {
         discordId: "456",
         id: "responder",
         rsiHandle: "<svg/onload=alert(1)>",
-        class: Class.MEDIC,
+        class: Class.Medic,
         updated: "2026-09-15T10:00:00.000Z",
     };
 

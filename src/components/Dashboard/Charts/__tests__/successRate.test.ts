@@ -30,7 +30,9 @@ const renderer = createRenderer<TestNode, TestNode>({
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 const store = reactive({ user: { clientStats: { missions: { success: 0, failed: 0, aborted: 2, refused: 3, canceled: 4, serverError: 5 } } } });
-vi.mock("@/stores/userStore", () => ({ useUserStore: () => store }));
+vi.mock("@/stores/userStore", () => ({ useUserStore: () => ({ get missionCounts() {
+    return store.user.clientStats.missions;
+} }) }));
 
 it("excludes other outcomes and updates mounted no-data, zero and mixed rates", async () => {
     const root = node();

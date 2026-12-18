@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/stores/logicStore.ts", () => ({ useLogicStore: () => mocks.logic }));
 vi.mock("@/utils/medrunnerClient.ts", () => ({
-    api: { auth: { tokenManager: { invalidateAccessToken: mocks.invalidate, getAccessToken: mocks.acquire } } },
+    credentials: { invalidate: mocks.invalidate, getCredential: mocks.acquire },
+    emergencySession: { stop: mocks.stop, start: mocks.start, dispose: mocks.stop },
     ws: { stop: mocks.stop, start: mocks.start, state: "Connected" },
     initializeWebsocket: vi.fn(),
 }));

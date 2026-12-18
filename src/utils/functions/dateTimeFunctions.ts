@@ -2,6 +2,11 @@ import { DateFormatingSetting } from "@/@types/types.ts";
 import { i18n } from "@/i18n.ts";
 import { useUserStore } from "@/stores/userStore.ts";
 
+export type Timestamp = Date | string | number | null | undefined;
+export function timestampMillis(value: Timestamp): number {
+    return value == null ? 0 : value instanceof Date ? value.getTime() : new Date(value).getTime();
+}
+
 export function toUserDateString(date: Date, dateFormatOptions: Intl.DateTimeFormatOptions, forceLocalFormat = false, showTime = false) {
     const { locale } = i18n.global;
     const userStore = useUserStore();
@@ -76,8 +81,10 @@ export function toUserDateString(date: Date, dateFormatOptions: Intl.DateTimeFor
     }
 }
 
-export function getTimeDifferenceString(startDate: string, endDate: string): string {
-    const timeToAccept = Math.floor(new Date(endDate).getTime() / 1000) - Math.floor(new Date(startDate).getTime() / 1000);
+export function getTimeDifferenceString(startDate: Timestamp, endDate: Timestamp): string {
+    if (startDate == null || endDate == null)
+        return "";
+    const timeToAccept = Math.floor(timestampMillis(endDate) / 1000) - Math.floor(timestampMillis(startDate) / 1000);
 
     const days = Math.floor(timeToAccept / (60 * 60 * 24));
     const hours = Math.floor((timeToAccept % (60 * 60 * 24)) / (60 * 60));
@@ -98,7 +105,9 @@ export function getTimeDifferenceString(startDate: string, endDate: string): str
     }
 }
 
-export function timestampToHours(timestamp: number | string): string {
+export function timestampToHours(timestamp: Timestamp): string {
+    if (timestamp == null)
+        return "";
     const now = new Date();
     const date = new Date(timestamp);
 
@@ -129,7 +138,9 @@ export function timestampToHours(timestamp: number | string): string {
     }
 }
 
-export function timestampToDate(timestamp: number | string): string {
+export function timestampToDate(timestamp: Timestamp): string {
+    if (timestamp == null)
+        return "";
     return toUserDateString(new Date(timestamp), {
         year: "numeric",
         month: "2-digit",
@@ -137,7 +148,9 @@ export function timestampToDate(timestamp: number | string): string {
     });
 }
 
-export function timestampToFullDate(timestamp: number | string): string {
+export function timestampToFullDate(timestamp: Timestamp): string {
+    if (timestamp == null)
+        return "";
     return toUserDateString(new Date(timestamp), {
         weekday: "long",
         year: "numeric",
@@ -148,7 +161,9 @@ export function timestampToFullDate(timestamp: number | string): string {
     });
 }
 
-export function timestampToFullDateTimeZone(timestamp: number | string): string {
+export function timestampToFullDateTimeZone(timestamp: Timestamp): string {
+    if (timestamp == null)
+        return "";
     return toUserDateString(new Date(timestamp), {
         weekday: "long",
         year: "numeric",

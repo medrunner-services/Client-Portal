@@ -1,4 +1,4 @@
-import type { Person, Responder } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
@@ -33,10 +33,12 @@ function escapeHtml(value: string): string {
     return value.replace(htmlMetacharacterRegex, match => htmlEntities[match as keyof typeof htmlEntities]);
 }
 
-export function replaceAtMentions(message: string, senderId: string, html: boolean, members: Responder[], user: Person): string {
-    const memberIdToNameMap: any = {};
-    members.forEach((member) => {
-        memberIdToNameMap[member.discordId] = member.rsiHandle;
+export function replaceAtMentions(message: string | null | undefined, senderId: string | null | undefined, html: boolean, members: HttpModels.Responder[] | null | undefined, user: HttpModels.Person): string {
+    message ??= "";
+    const memberIdToNameMap: Record<string, string> = {};
+    members?.forEach((member) => {
+        if (member.discordId && member.rsiHandle)
+            memberIdToNameMap[member.discordId] = member.rsiHandle;
     });
 
     if (html) {
@@ -74,7 +76,7 @@ export function replaceAtMentions(message: string, senderId: string, html: boole
 export function errorString(error: unknown, customMessage?: string): string {
     const { t } = i18n.global;
     const response = typeof error === "object" && error !== null ? error as Record<string, unknown> : undefined;
-    const errorCode = typeof error === "number" ? error : typeof response?.statusCode === "number" ? response.statusCode : undefined;
+    const errorCode = typeof error === "number" ? error : typeof response?.status === "number" ? response.status : undefined;
     const problem = typeof response?.problemDetails === "object" && response.problemDetails !== null ? response.problemDetails as Record<string, unknown> : undefined;
     const problemTitle = typeof problem?.title === "string" ? problem.title.trim() : undefined;
 
@@ -115,7 +117,8 @@ export function showRuntimeFailure(error: unknown, customMessage?: string): void
         runtimeFailure.value = presentation;
 }
 
-export function parseMarkdown(text: string) {
+export function parseMarkdown(text: string | null | undefined) {
+    text ??= "";
     const logicStore = useLogicStore();
 
     const mdIt = MarkdownIt({

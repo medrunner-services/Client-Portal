@@ -1,25 +1,26 @@
 <script setup lang="ts">
-import type { Person, Responder } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 
 import type { TrackedChatMessageItem } from "@/@types/types.ts";
-import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { Class } from "@medrunner/api-client";
-import { computed, onMounted, ref } from "vue";
 
+import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+import { Class } from "@medrunner/api-sdk";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+
 import ChatMessageToolbar from "@/components/Emergency/ChatMessageToolbar.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalLocalizedDate from "@/components/utils/GlobalLocalizedDate.vue";
 import { useLogicStore } from "@/stores/logicStore.ts";
-import { timestampToFullDateTimeZone } from "@/utils/functions/dateTimeFunctions.ts";
+import { timestampMillis, timestampToFullDateTimeZone } from "@/utils/functions/dateTimeFunctions.ts";
 import { parseMarkdown, replaceAtMentions } from "@/utils/functions/stringFunctions.ts";
 
 export interface Props {
     messages: TrackedChatMessageItem[];
-    emergencyMembers: Responder[];
+    emergencyMembers: HttpModels.Responder[];
     errorLoadingAdditionalMessages?: ErrorPresentation;
     keepScrollPosition?: boolean;
-    user: Person;
+    user: HttpModels.Person;
     isPopupWindow?: boolean;
     editingMessageId?: string;
     isTranscript?: boolean;
@@ -84,8 +85,8 @@ onMounted(() => {
     }
 });
 
-const sortedMessages = computed<TrackedChatMessageItem[]>(() => {
-    return [...props.messages].filter(obj => obj.contents !== undefined).sort((a, b) => Date.parse(a.created) - Date.parse(b.created));
+const sortedMessages = computed<(TrackedChatMessageItem & { id: string; contents: string })[]>(() => {
+    return [...props.messages].filter((obj): obj is TrackedChatMessageItem & { id: string; contents: string } => typeof obj.id === "string" && typeof obj.contents === "string").sort((a, b) => timestampMillis(a.created) - timestampMillis(b.created));
 });
 
 function parseChatMessageString(message: TrackedChatMessageItem): string {
@@ -111,18 +112,18 @@ function getMessageAuthor(message: TrackedChatMessageItem): string {
     return `${author}`;
 }
 
-function isMessageAuthor(id: string): boolean {
+function isMessageAuthor(id: string | null | undefined): boolean {
     return id === props.user.id;
 }
 
 function isOfficialMessage(message: TrackedChatMessageItem): boolean {
     return message.senderId !== props.user.id
-        || message.senderClass !== Class.NONE;
+        || message.senderClass !== Class.None;
 }
 
 /**
  * Whether the bubble is drawn with a fill in both themes (`bg-primary-600` for responders, a gray fill for the
- * client), so its text must stay light whatever the active theme. Responder bubbles keep their fill even once
+ * client), so its text must stay light whatever the active theme. HttpModels.Responder bubbles keep their fill even once
  * deleted; only the client's own deleted messages are unfilled and follow the light/dark text colours.
  */
 function hasFilledBubble(message: TrackedChatMessageItem): boolean {
@@ -177,7 +178,7 @@ function isMessageChain(index: number): "top" | "middle" | "bottom" | false {
 
 function truncatedMessage(message: TrackedChatMessageItem): string {
     const parsedMessage = parseChatMessageString(message);
-    return message.contents.length > 500 ? `${parsedMessage.substring(0, 500)}...` : parsedMessage;
+    return (message.contents?.length ?? 0) > 500 ? `${parsedMessage.substring(0, 500)}...` : parsedMessage;
 }
 
 function messageClasses(message: TrackedChatMessageItem, messageIndex: number): string {
@@ -255,7 +256,7 @@ function messageClasses(message: TrackedChatMessageItem, messageIndex: number): 
         <div
             v-for="(message, index) in sortedMessages"
             v-else
-            :key="message.id"
+            :key="message.id ?? undefined"
             class="
                 relative flex max-w-[80%] flex-col rounded-lg border border-gray-200 px-2 pb-1
                 lg:px-4
@@ -285,7 +286,7 @@ function messageClasses(message: TrackedChatMessageItem, messageIndex: number): 
             />
             <div class="flex items-center justify-between">
                 <p
-                    v-if="message.contents.length > 500 && !showFullMessage[message.id]"
+                    v-if="(message.contents?.length ?? 0) > 500 && !showFullMessage[message.id]"
                     class="mt-1 cursor-pointer text-sm font-semibold underline"
                     @click="
                         showFullMessage[message.id] = !showFullMessage[message.id];

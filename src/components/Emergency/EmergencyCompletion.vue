@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MissionStatus, ResponseRating } from "@medrunner/api-client";
+import { MissionStatus, Rating } from "@medrunner/api-sdk";
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
 import GlobalButton from "@/components/utils/GlobalButton.vue";
@@ -15,7 +15,7 @@ const emit = defineEmits(["ratedEmergency"]);
 const emergencyStore = useEmergencyStore();
 const { t } = useI18n();
 
-const inputRating = ref<ResponseRating | undefined>(undefined);
+const inputRating = ref<number | undefined>(undefined);
 const inputRemarks = ref("");
 const sendingRating = ref(false);
 
@@ -54,7 +54,7 @@ async function rateEmergency(): Promise<void> {
             </p>
 
             <form
-                v-if="[MissionStatus.SUCCESS, MissionStatus.FAILED].includes(emergencyStore.trackedEmergency.status)"
+                v-if="(emergencyStore.trackedEmergency.status === MissionStatus.Success || emergencyStore.trackedEmergency.status === MissionStatus.Failed)"
                 class="mt-10"
                 @submit.prevent="rateEmergency"
             >
@@ -62,8 +62,8 @@ async function rateEmergency(): Promise<void> {
                     v-model="inputRating"
                     :options="[
                         { value: undefined, label: t('tracking_selectRating'), hidden: true },
-                        { value: ResponseRating.GOOD, label: t('tracking_good') },
-                        { value: ResponseRating.BAD, label: t('tracking_bad') },
+                        { value: Rating.Good, label: t('tracking_good') },
+                        { value: Rating.Bad, label: t('tracking_bad') },
                     ]"
                     :required="true"
                     :label="t('tracking_ratingTitle')"

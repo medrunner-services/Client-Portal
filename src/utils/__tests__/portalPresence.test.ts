@@ -11,14 +11,12 @@ const fixture = vi.hoisted(() => ({
 vi.mock("vue-router", () => ({ useRoute: () => fixture.route }));
 vi.mock("@/stores/userStore", () => ({ useUserStore: () => fixture.user }));
 vi.mock("@/stores/emergencyStore", () => ({ useEmergencyStore: () => fixture.resource }));
-vi.mock("@/utils/medrunnerClient", () => ({ api: { websocket: { initializePresence: vi.fn(), config: {}, tokenManager: {} } } }));
-vi.mock("@medrunner/api-client", () => ({
-    createPresenceConnection: vi.fn(),
-    PresenceClient: class {
-        setScope = vi.fn();
-        start = vi.fn();
-        stop = vi.fn(async () => {});
-        constructor() { fixture.clients.push(this); }
+vi.mock("@/utils/medrunnerClient", () => ({ realtimeOptions: { baseUrl: "https://api.medrunner.invalid" } }));
+vi.mock("@medrunner/api-sdk/browser", () => ({
+    createBrowserPresence() {
+        const client = { setScope: vi.fn(), start: vi.fn(), stop: vi.fn(async () => {}) };
+        fixture.clients.push(client);
+        return client;
     },
 }));
 const renderer = createRenderer<object, object>({

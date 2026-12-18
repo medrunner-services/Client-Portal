@@ -1,4 +1,4 @@
-import { Class } from "@medrunner/api-client";
+import { Class } from "@medrunner/api-sdk";
 import { expect, it } from "vitest";
 
 const chatMessageFunctions = await import(new URL("../chatMessageFunctions.ts", import.meta.url).href)
@@ -13,7 +13,7 @@ it("preserves a null RSI handle on an optimistic client message", () => {
         timestamp: "2026-09-15T10:00:00.000Z",
     })).toMatchObject({
         senderRsiHandle: null,
-        senderClass: Class.NONE,
+        senderClass: Class.None,
         local: true,
         error: false,
     });
@@ -43,7 +43,7 @@ it("creates a complete unsent optimistic message with client defaults", () => {
         emergencyId: "emergency",
         senderId: "client",
         senderRsiHandle: null,
-        senderClass: Class.NONE,
+        senderClass: Class.None,
         contents: "help",
         edited: false,
         deleted: false,

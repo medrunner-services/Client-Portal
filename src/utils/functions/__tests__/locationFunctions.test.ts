@@ -1,13 +1,13 @@
-import type { SpaceLocation } from "@medrunner/api-client";
-import { SpaceLocationType } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
+import { LocationType } from "@medrunner/api-sdk";
 import { expect, it } from "vitest";
 import { findLocationPath, getEmergencyLocationNames, getSelectableAlertLocations } from "../locationFunctions.ts";
 
-function location(id: string, name: string, children: SpaceLocation[] = [], overrides: Partial<SpaceLocation> = {}): SpaceLocation {
+function location(id: string, name: string, children: HttpModels.Location[] = [], overrides: Partial<HttpModels.Location> = {}): HttpModels.Location {
     return {
         id,
         name,
-        type: SpaceLocationType.MOON,
+        type: LocationType.Moon,
         children,
         enabled: true,
         visibleForAlertSubmissions: true,
@@ -17,7 +17,7 @@ function location(id: string, name: string, children: SpaceLocation[] = [], over
     };
 }
 
-const locations: SpaceLocation[] = [
+const locations: HttpModels.Location[] = [
     location("stanton", "Stanton", [
         location("crusader", "Crusader", [
             location("daymar", "Daymar"),
@@ -31,7 +31,7 @@ const locations: SpaceLocation[] = [
         location("disabled-planet", "Disabled Planet", [
             location("disabled-branch-moon", "Disabled Branch Moon"),
         ], { enabled: false }),
-    ], { type: SpaceLocationType.SYSTEM }),
+    ], { type: LocationType.System }),
 ];
 
 it("returns only enabled non-root locations that are visible and serviceable", () => {

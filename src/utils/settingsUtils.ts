@@ -4,7 +4,7 @@ import { LocalStorageItems } from "@/@types/types.ts";
 import { i18n } from "@/i18n";
 import { useLogicStore } from "@/stores/logicStore";
 import { useUserStore } from "@/stores/userStore";
-import { requireResponseData } from "@/utils/functions/apiResponseFunctions.ts";
+import { requireBody } from "@/utils/functions/apiResponseFunctions.ts";
 import { handleDarkModeUpdate } from "@/utils/functions/settingsFunctions.ts";
 import { showRuntimeFailure } from "@/utils/functions/stringFunctions";
 import { api } from "@/utils/medrunnerClient";
@@ -88,7 +88,7 @@ export function initializeAnalytics() {
     const { locale } = i18n.global;
 
     if (userStore.isAuthenticated && userStore.syncedSettings.globalAnalytics) {
-        apm.setUserContext({ id: userStore.user.id });
+        apm.setUserContext({ id: userStore.user.id ?? undefined });
         apm.setCustomContext({
             discordId: userStore.user.discordId,
             rsiHandle: userStore.user.rsiHandle ?? "",
@@ -107,8 +107,8 @@ export async function initializeMedrunnerSettings() {
 
     if (userStore.isAuthenticated) {
         try {
-            const response = await api.orgSettings.getPublicSettings();
-            logicStore.medrunnerSettings = requireResponseData(response);
+            const response = await api.orgSettings.public.get();
+            logicStore.medrunnerSettings = requireBody(response);
         }
         catch (_e) {
             showRuntimeFailure(_e);

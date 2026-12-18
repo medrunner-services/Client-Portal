@@ -1,9 +1,11 @@
+import { ApiFailure } from "@medrunner/api-sdk";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createSSRApp, defineComponent } from "vue";
 import { renderToString } from "vue/server-renderer";
 import LoginLinkForm from "../LoginLinkForm.vue";
 
 const mocks = vi.hoisted(() => ({
+    present: vi.fn((_error: unknown, text = "error") => text),
     link: vi.fn(),
     renew: vi.fn(),
     push: vi.fn(),
@@ -13,7 +15,7 @@ vi.mock("@/stores/userStore", () => ({ useUserStore: () => ({ ...mocks.store, li
 vi.mock("@/utils/functions/handleWebsocket.ts", () => ({ restartWebsocket: mocks.renew }));
 vi.mock("vue-router", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("vue-i18n", () => ({ useI18n: () => ({ t: (key: string) => key }) }));
-vi.mock("@/utils/functions/stringFunctions.ts", () => ({ errorPresentation: (_error: unknown, text = "error") => text }));
+vi.mock("@/utils/functions/stringFunctions.ts", () => ({ errorPresentation: mocks.present }));
 
 async function mountForm() {
     let submit!: () => Promise<void>;
@@ -52,7 +54,7 @@ it("links then renews before navigation", async () => {
 
 it("retries session renewal without repeating a successful link", async () => {
     mocks.link.mockResolvedValue({ id: "client", rsiHandle: "Linked" });
-    mocks.renew.mockRejectedValueOnce({ statusCode: 403 });
+    mocks.renew.mockRejectedValueOnce(new ApiFailure("http", "Auth_Link", { status: 403 }));
     const submit = await mountForm();
     await submit();
     expect(mocks.push).not.toHaveBeenCalled();
@@ -63,8 +65,20 @@ it("retries session renewal without repeating a successful link", async () => {
 });
 
 it("does not renew or navigate after a linking rejection", async () => {
-    mocks.link.mockRejectedValue({ statusCode: 403 });
+    mocks.link.mockRejectedValue(new ApiFailure("http", "Auth_Link", { status: 403 }));
     await (await mountForm())();
     expect(mocks.renew).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
+});
+
+it.each([
+    [403, "error_noIdRsiBio"],
+    [404, "error_unknownRsiAccount"],
+    [409, "error_rsiNewAccountLinked"],
+    [503, "error_externalAuthServiceDown"],
+])("preserves SDK failure identity and linking guidance for %s", async (status, message) => {
+    const failure = new ApiFailure("http", "Auth_Link", { status, headers: new Headers({ "X-Request-ID": "link-attempt" }) });
+    mocks.link.mockRejectedValue(failure);
+    await (await mountForm())();
+    expect(mocks.present).toHaveBeenCalledWith(failure, message);
 });

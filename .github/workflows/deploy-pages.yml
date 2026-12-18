@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.x
+          node-version: 26.x
           package-manager-cache: false
       - name: Freeze source and select target configuration
         id: source
@@ -127,7 +127,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v7
         with:
-          node-version: 24.x
+          node-version: 26.x
           package-manager-cache: false
       - name: Notify Medrunner API
         if: needs.deploy.result == 'success'
