@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type GlobalTextInput from "@/components/utils/GlobalTextInput.vue";
+
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+import { mentionsUser } from "@medrunner/portal-shared-components";
 
 import { HubConnectionState } from "@microsoft/signalr";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
@@ -112,7 +114,7 @@ onMounted(async () => {
                     else if (userStore.syncedSettings.chatMessageNotification === MessageNotification.PING) {
                         if (
                             (Boolean(userStore.user.rsiHandle) && newMessage.contents?.includes(`@${userStore.user.rsiHandle}`))
-                            || newMessage.contents?.includes(`@${userStore.user.discordId}`)
+                            || mentionsUser(newMessage.contents, userStore.user.discordId)
                         ) {
                             await sendBrowserNotification(t("tracking_newMessage"), notificationTag, bodyNotification, () => {
                                 window.focus();

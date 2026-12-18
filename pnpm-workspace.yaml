@@ -1,3 +1,6 @@
+packages:
+  - .
+  - ref/portal-shared-components
 shamefullyHoist: true
 savePrefix: ""
 confirmModulesPurge: true
@@ -7,4 +10,4 @@ allowBuilds:
   "workerd": true
   "sharp": true
 minimumReleaseAgeExclude:
-  - '@medrunner/api-sdk@3.0.0-dev.2'
+  - '@medrunner/api-sdk@3.0.0-dev.4'

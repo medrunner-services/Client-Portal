@@ -3,7 +3,6 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
 import GlobalButton from "@/components/utils/GlobalButton.vue";
-import { parseMarkdown } from "@/utils/functions/stringFunctions.ts";
 
 const props = withDefaults(defineProps<Props>(), {
     color: "yellow",
@@ -102,15 +101,15 @@ const getButtonOutlineColors = computed(() => {
                     />
                 </svg>
 
-                <p
+                <DiscordContent
+                    light-theme
                     class="
                         markdown-extras mb-4 wrap-anywhere
                         md:mb-0
                     "
                     :class="{
                         'font-medium': props.fontWeight === 'medium',
-                    }"
-                    v-html="parseMarkdown(props.message)"
+                    }" :text="props.message"
                 />
             </div>
             <div

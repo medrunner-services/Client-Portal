@@ -22,12 +22,14 @@
         "prepush": "run-p --print-label --continue-on-error type-check lint",
         "check": "pnpm run lint && pnpm run type-check",
         "update-locals": "node --env-file=.env.development update-locals.js",
-        "update-packages": "pnpm ncu"
+        "update-packages": "pnpm ncu",
+        "pnpm:devPreinstall": "git submodule update --init --recursive"
     },
     "dependencies": {
         "@elastic/apm-rum-vue": "2.1.14",
         "@intlify/unplugin-vue-i18n": "11.2.9",
-        "@medrunner/api-sdk": "3.0.0-dev.2",
+        "@medrunner/api-sdk": "3.0.0-dev.4",
+        "@medrunner/portal-shared-components": "workspace:*",
         "@microsoft/signalr": "10.0.0",
         "@tailwindcss/vite": "4.3.0",
         "@vueform/multiselect": "2.6.11",
