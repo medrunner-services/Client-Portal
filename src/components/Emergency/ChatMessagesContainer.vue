@@ -13,7 +13,6 @@ import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalLocalizedDate from "@/components/utils/GlobalLocalizedDate.vue";
 import { useLogicStore } from "@/stores/logicStore.ts";
 import { timestampMillis, timestampToFullDateTimeZone } from "@/utils/functions/dateTimeFunctions.ts";
-import { parseMarkdown, replaceAtMentions } from "@/utils/functions/stringFunctions.ts";
 
 export interface Props {
     messages: TrackedChatMessageItem[];
@@ -88,12 +87,6 @@ onMounted(() => {
 const sortedMessages = computed<(TrackedChatMessageItem & { id: string; contents: string })[]>(() => {
     return [...props.messages].filter((obj): obj is TrackedChatMessageItem & { id: string; contents: string } => typeof obj.id === "string" && typeof obj.contents === "string").sort((a, b) => timestampMillis(a.created) - timestampMillis(b.created));
 });
-
-function parseChatMessageString(message: TrackedChatMessageItem): string {
-    const htmlMessage = parseMarkdown(message.contents);
-
-    return replaceAtMentions(htmlMessage, message.senderId, true, props.emergencyMembers, props.user);
-}
 
 function getMessageAuthor(message: TrackedChatMessageItem): string {
     let author;
@@ -177,8 +170,8 @@ function isMessageChain(index: number): "top" | "middle" | "bottom" | false {
 }
 
 function truncatedMessage(message: TrackedChatMessageItem): string {
-    const parsedMessage = parseChatMessageString(message);
-    return (message.contents?.length ?? 0) > 500 ? `${parsedMessage.substring(0, 500)}...` : parsedMessage;
+    const contents = message.contents ?? "";
+    return contents.length > 500 ? `${contents.substring(0, 500)}...` : contents;
 }
 
 function messageClasses(message: TrackedChatMessageItem, messageIndex: number): string {
@@ -273,16 +266,18 @@ function messageClasses(message: TrackedChatMessageItem, messageIndex: number): 
             >
                 {{ getMessageAuthor(message) }}
             </p>
-            <p
+            <DiscordContent
+                :light-theme="false"
                 class="prose mt-1 wrap-break-word"
                 :class="messageBodyClasses(message)"
-                v-html="
+                :text="
                     message.deleted
                         ? t('tracking_chatMessageDeleted')
                         : showFullMessage[message.id]
-                            ? parseChatMessageString(message)
+                            ? message.contents
                             : truncatedMessage(message)
                 "
+                legacy :highlight-id="props.user.discordId ?? undefined" :highlight-name="props.user.rsiHandle ?? undefined"
             />
             <div class="flex items-center justify-between">
                 <p

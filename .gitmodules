@@ -1,0 +1,4 @@
+[submodule "ref/portal-shared-components"]
+	path = ref/portal-shared-components
+	url = https://github.com/medrunner-services/portal-shared-components.git
+	branch = main

@@ -1,7 +1,7 @@
 # API SDK integration
 
-The portal pins the immutable `@medrunner/api-sdk@3.0.0-dev.2` release from
-Medrunner-API commit `caa418cedd54ebc08feabcc36b05bb4b09145baa`.
+The portal pins the immutable `@medrunner/api-sdk@3.0.0-dev.4` release from
+Medrunner-API commit `dc679e9318e46c470ce1b1fbc6c7f0a9fd6bfb20`.
 Install with `pnpm install --frozen-lockfile`; the lockfile contains no legacy API client.
 
 `src/utils/medrunnerClient.ts` composes one cookie session for generated HTTP
@@ -36,3 +36,5 @@ Run `pnpm run type-check`, `pnpm run test`, `pnpm run lint`, and `pnpm run build
 SDK integration regressions cover concurrent cookie renewal, decoded notification
 cleanup, pre-initialization auth decoding, Vue state/native dates, and rejected sign-out.
 The timeline suite uses real `DateOnly` values and can be run with different `TZ` values.
+
+Discord references use the generated `api.discord.entities.resolve.post({ references })` operation. The API owns metadata caching and record-agnostic lookup; the shared renderer receives results through the portal adapter. Deploy the RabbitMQ query responder and additive API before upgrading portal consumers. Rollback restores the prior portal revision and its lockfile; existing API operations remain compatible.

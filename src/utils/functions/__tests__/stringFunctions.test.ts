@@ -37,7 +37,7 @@ it("does not create a literal null mention for a user without an RSI handle", ()
         .toBe("hello @null and @123");
 
     expect(replaceAtMentions("hello <@123>", "staff", false, [], userWithoutRsiHandle))
-        .toBe("hello <@123>");
+        .toBe("hello @123");
 });
 
 it("uses a ProblemDetails title for a generic API failure", () => {

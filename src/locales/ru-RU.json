@@ -455,5 +455,7 @@
     "presence_settingsHelp": "Show live counts and share your presence. Turning this off stops presence sharing.",
     "presence_total": "Total",
     "presence_pageCount": "{count} on this page",
-    "presence_onlineCount": "{count} online"
+    "presence_onlineCount": "{count} online",
+    "discord_loading": "Loading Discord reference…",
+    "discord_unavailable": "Unavailable"
 }
