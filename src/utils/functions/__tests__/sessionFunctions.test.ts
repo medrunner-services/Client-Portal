@@ -17,6 +17,22 @@ describe("stale session handling", () => {
         expect(isSessionRejected(new HttpError("Unauthorized", 401))).toBe(true);
     });
 
+    it.each([400, 401, 404])("recognises exchange rejection %s", (status) => {
+        expect(isSessionRejected(new ApiFailure("http", "Auth_ExchangeToken", { status }))).toBe(true);
+    });
+
+    it.each([
+        { status: 400, operationId: "Client_Get" },
+        { status: 404, operationId: "Client_Get" },
+        { status: 400 },
+        { status: 403, operationId: "Auth_ExchangeToken" },
+        { status: 401, kind: "transport" },
+        { status: 401, kind: "cancelled" },
+        { status: 401, kind: "contract" },
+    ])("preserves non-session failure %j", (error) => {
+        expect(isSessionRejected(error)).toBe(false);
+    });
+
     it("keeps reporting every other failure", () => {
         expect(isSessionRejected({ status: 403 })).toBe(false);
         expect(isSessionRejected({ status: 500 })).toBe(false);
