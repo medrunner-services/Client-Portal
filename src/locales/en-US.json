@@ -203,6 +203,7 @@
     "tracking_pipGuideStep2": "Drag the window over your game. You can move and resize it freely, and it reopens where you left it.",
     "tracking_pipGuideStep3": "Return to the game. The chat stays on top, so you can read and reply to messages while you play.",
     "tracking_pipGuideUnsupported": "Open this page in Chrome or Edge to keep the chat on top of your game while you play.",
+    "tracking_sendMessage": "Send message",
     "history_unknown": "Unknown",
     "history_low": "No threat",
     "history_medium": "PvE",

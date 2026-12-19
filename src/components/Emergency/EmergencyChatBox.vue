@@ -187,7 +187,7 @@ const isInvalidChatInput = computed(() => {
 
 async function sendMessage() {
     errorSendingMessage.value = "";
-    if (sending.value || !inputMessage.value || isInvalidChatInput.value)
+    if (sending.value || !inputMessage.value.trim() || isInvalidChatInput.value)
         return;
     errorSendingMessage.value = "";
 
@@ -306,9 +306,10 @@ function escapeEditingMessage() {
     editingMessageId.value = undefined;
 }
 
-async function editLastMessage() {
+async function editLastMessage(event?: KeyboardEvent) {
     if (inputMessage.value)
         return;
+    event?.preventDefault();
     const lastMessage = emergencyStore.trackedEmergencyMessages
         .filter(message => message.senderId === userStore.user.id)
         .filter(message => !message.deleted)
@@ -441,12 +442,7 @@ async function replyMessage(id: string, author: string) {
             </p>
         </div>
 
-        <GlobalCard
-            class="" :class="props.isPopupWindow ? 'h-full' : `
-                p-3!
-                lg:p-6!
-            `"
-        >
+        <GlobalCard padding="p-0" class="overflow-hidden" :class="props.isPopupWindow ? 'h-full' : 'mt-4'">
             <div v-if="errorLoadingMessages" class="flex w-full items-center justify-center">
                 <GlobalErrorText :text="errorLoadingMessages" />
             </div>
@@ -534,51 +530,29 @@ async function replyMessage(id: string, author: string) {
                     />
 
                     <div
-                        class="
-                            mr-chat-composer mt-3 shrink-0 rounded-lg bg-gray-100 px-3 pt-3 pb-1.5
-                            dark:bg-gray-900
-                        " :class="{ 'border border-primary-600': editingMessageId }"
+                        class="mr-chat-composer" :class="{ 'mr-chat-composer-editing': editingMessageId, 'mr-chat-composer-invalid': isInvalidChatInput }"
                     >
-                        <div v-if="editingMessageId" class="-mt-1 mb-2 flex items-center gap-2 text-primary-600">
-                            <svg
-                                xmlns="http://www.w3.org/2000/svg"
-                                fill="none"
-                                viewBox="0 0 24 24"
-                                stroke-width="1.5"
-                                stroke="currentColor"
-                                class="size-5 cursor-pointer"
-                                @click="escapeEditingMessage()"
-                            >
-                                <path
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    d="m9.75 9.75 4.5 4.5m0-4.5-4.5 4.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                                />
-                            </svg>
-
-                            <p class="text-sm font-semibold">
-                                {{ t("tracking_editingMessage") }}
-                            </p>
-                        </div>
-
-                        <div v-if="replyingTo" class="mb-2 flex items-center justify-between text-sm">
-                            <span>{{ t("chat_replying", { name: replyingTo.author }) }}</span>
-                            <button type="button" :aria-label="t('chat_cancelReply')" @click="replyingTo = undefined">
+                        <div v-if="editingMessageId" class="mr-chat-compose-context">
+                            <span>{{ t("tracking_editingMessage") }}</span>
+                            <button type="button" class="mr-chat-compose-action" :aria-label="t('tracking_backCancelButton')" @click="escapeEditingMessage()">
                                 ×
                             </button>
                         </div>
-                        <form
-                            class="
-                                flex items-center gap-4
-                                dark:bg-gray-900
-                            " @submit.prevent="sendMessage()"
-                        >
+
+                        <div v-if="replyingTo" class="mr-chat-compose-context">
+                            <span>{{ t("chat_replying", { name: replyingTo.author }) }}</span>
+                            <button type="button" class="mr-chat-compose-action" :aria-label="t('chat_cancelReply')" @click="replyingTo = undefined">
+                                ×
+                            </button>
+                        </div>
+                        <form class="mr-chat-compose-bar" @submit.prevent="sendMessage()">
                             <GlobalTextAreaInput
                                 ref="messageInputRef"
                                 v-model="inputMessage"
                                 :disabled="sending || !!emergencyStore.trackedEmergency?.isComplete"
                                 :required="true"
-                                class="w-full"
+                                class="min-w-0 flex-1"
+                                :input-label="t('tracking_placeholderMessageInput')"
                                 :placeholder="t('tracking_placeholderMessageInput')"
                                 :rows="1"
                                 :auto-grow="true"
@@ -588,15 +562,13 @@ async function replyMessage(id: string, author: string) {
                                 @focusout="chatMessagesRef?.stop()"
                                 @keydown.enter.exact.prevent="sendMessage()"
                                 @keydown.esc="escapeEditingMessage()"
-                                @keydown.prevent.up="editLastMessage()"
+                                @keydown.up="editLastMessage"
                             />
                             <button
                                 type="submit"
-                                :disabled="isInvalidChatInput || sending || !!emergencyStore.trackedEmergency?.isComplete"
-                                class="
-                                    mb-1 cursor-pointer justify-center text-primary-600
-                                    disabled:cursor-not-allowed disabled:text-primary-600/50
-                                "
+                                :disabled="isInvalidChatInput || sending || !inputMessage.trim() || !!emergencyStore.trackedEmergency?.isComplete"
+                                class="mr-chat-compose-action mr-chat-compose-send"
+                                :aria-label="t('tracking_sendMessage')"
                             >
                                 <svg
                                     class="size-5 rotate-90"

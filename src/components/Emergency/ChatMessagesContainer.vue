@@ -236,16 +236,8 @@ defineExpose({ activity: (text: string) => conversation.activity(text), stop: ()
 
 <template>
     <div ref="root" :class="props.isPopupWindow ? 'h-full min-h-0 flex-1' : 'h-[45vh]'" class="flex flex-col">
-        <div v-if="context" class="flex shrink-0 justify-between">
-            <button type="button" @click="latest">
-                {{ t("chat_latest") }}
-            </button>
-            <button v-if="context.newerToken" type="button" @click="conversation.page('newer')">
-                {{ t("chat_loadMore") }}
-            </button>
-        </div>
         <ChatFeed
-            ref="feed" :items="items" :pins="pinRows" :pin-count="pins.length + (morePins ? 1 : 0)" :more-pins="morePins" :loading-pins="loadingPins"
+            ref="feed" :context-mode="!!context" :items="items" :pins="pinRows" :pin-count="pins.length + (morePins ? 1 : 0)" :more-pins="morePins" :loading-pins="loadingPins"
             :light-theme="!logicStore.darkMode" :transcript="props.isTranscript" :labels="labels" :actions="actions"
             :highlight-id="userStore.user.discordId ?? undefined" :highlight-name="userStore.user.rsiHandle ?? undefined"
             :first-unread-id="firstUnread" :unread-count="unreadCount" @action="action" @jump="jump" @load-older="older"
@@ -255,6 +247,9 @@ defineExpose({ activity: (text: string) => conversation.activity(text), stop: ()
                 <GlobalErrorText :text="operationError" />
             </template>
             <template #before>
+                <button v-if="context?.newerToken" type="button" class="mr-chat-reply" @click="conversation.page('newer')">
+                    {{ t("chat_loadMore") }}
+                </button>
                 <GlobalErrorText v-if="props.errorLoadingAdditionalMessages" :text="props.errorLoadingAdditionalMessages" />
             </template>
         </ChatFeed>
