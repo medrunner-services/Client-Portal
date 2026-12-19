@@ -1,6 +1,6 @@
-import { Class } from "@medrunner/api-sdk";
+import { Class, ConversationEventKind } from "@medrunner/api-sdk";
 import { describe, expect, it } from "vitest";
-import { messageRow, normalizedMessage } from "@/composables/usePortalConversation";
+import { isClientConversationEvent, messageRow, normalizedMessage } from "@/composables/usePortalConversation";
 
 describe("conversation presentation adapter", () => {
     it("uses the persisted account handle and staff class without resolving Discord profile identity", () => {
@@ -23,5 +23,23 @@ describe("conversation presentation adapter", () => {
     it("requires response identity and decoded timestamps before context/pin state is accepted", () => {
         expect(() => normalizedMessage({})).toThrow();
         expect(normalizedMessage({ id: "id", emergencyId: "mission", created: new Date(1000) }).contents).toBe("");
+    });
+});
+
+it("limits client events to lead and mission milestones", () => {
+    const allowed = [ConversationEventKind.LeadAccepted, ConversationEventKind.LeadWithdrew, ConversationEventKind.TeamEmbarked, ConversationEventKind.MissionCompleted];
+    for (const kind of Object.values(ConversationEventKind))
+        expect(isClientConversationEvent(kind)).toBe(allowed.includes(kind));
+    expect(isClientConversationEvent(undefined)).toBe(false);
+    expect(isClientConversationEvent(-1)).toBe(false);
+});
+
+it("preserves local delivery failure state for the chat feed", () => {
+    expect(messageRow({ id: "local:one", local: true, error: true, sendError: "Offline", contents: "Keep me" })).toMatchObject({
+        id: "local:one",
+        local: true,
+        error: true,
+        sendError: "Offline",
+        contents: "Keep me",
     });
 });

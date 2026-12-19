@@ -17,6 +17,7 @@ export function discordNotification(text: string | null | undefined, substitutio
 export function installDiscordReferences(app: App): void {
     app.use(DiscordReferences, {
         client: discordMetadata,
+        locale: () => i18n.global.locale.value,
         guildId: import.meta.env.VITE_DISCORD_SERVER_ID,
         link: url => useLogicStore().isDiscordOpenWeb ? url : url.replace(/^https?:\/\/(?=discord\.com\/)/, "discord://"),
         light: () => !useLogicStore().darkMode,

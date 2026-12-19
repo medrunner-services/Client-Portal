@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import autosize from "autosize";
-import { computed, onMounted, onUpdated, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from "vue";
 import GlobalTooltip from "@/components/utils/GlobalTooltip.vue";
 
 export interface Props {
@@ -33,10 +33,30 @@ const emit = defineEmits(["update:modelValue"]);
 const textAreaRef = ref<HTMLTextAreaElement | null>(null);
 defineExpose({ focus: () => textAreaRef.value?.focus() });
 
+let resizeObserver: ResizeObserver | undefined;
 onMounted(() => {
     if (props.autoGrow && textAreaRef.value) {
         autosize(textAreaRef.value);
+        if (typeof ResizeObserver !== "undefined") {
+            let width = -1;
+            resizeObserver = new ResizeObserver(([entry]) => {
+                if (entry.contentRect.width === width || !textAreaRef.value)
+                    return;
+                width = entry.contentRect.width;
+                textAreaRef.value.ownerDocument.defaultView?.requestAnimationFrame(() => {
+                    if (textAreaRef.value)
+                        autosize.update(textAreaRef.value);
+                });
+            });
+            resizeObserver.observe(textAreaRef.value);
+        }
     }
+});
+
+onBeforeUnmount(() => {
+    resizeObserver?.disconnect();
+    if (props.autoGrow && textAreaRef.value)
+        autosize.destroy(textAreaRef.value);
 });
 
 onUpdated(() => {

@@ -85,6 +85,7 @@ export enum DateFormatingSetting {
 export interface LocalChatMessage extends HttpModels.ChatMessage {
     local: boolean;
     error: boolean;
+    sendError?: string;
 }
 
 export type TrackedChatMessageItem = LocalChatMessage | HttpModels.ChatMessage;
