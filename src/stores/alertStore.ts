@@ -15,6 +15,9 @@ export const useAlertStore = defineStore("alert", () => {
     const currentTimeoutId = ref<number>();
 
     function newAlert(type: AlertColors = AlertColors.RED, content: ErrorPresentation, closeable = true, alertIcon: AlertIcons = "info", duration = 3500) {
+        // A recovered session or cancelled request has no new notification to display.
+        if (!content)
+            return;
         message.value = content;
         color.value = type;
         isCloseable.value = closeable;

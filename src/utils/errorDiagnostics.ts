@@ -132,13 +132,17 @@ export async function copyDiagnosticId(id: string): Promise<boolean> {
 }
 
 /** Registers before async initialization; the APM plugin's duplicate error capture is disabled. */
-export function installDiagnosticHandling(app: App, message: () => string, fatal?: (error: unknown) => void): void {
+export function installDiagnosticHandling(app: App, message: () => string, fatal?: (error: unknown) => void, recover?: (error: unknown) => boolean): void {
     const capture = (error: unknown) => {
+        if (recover?.(error))
+            return;
         const presentation = presentFailure(error, message());
         if (presentation)
             runtimeFailure.value = typeof presentation === "string" ? { message: presentation } : presentation;
     };
     app.config.errorHandler = (error, instance) => {
+        if (recover?.(error))
+            return;
         capture(error);
         if (!instance || instance.$parent === null)
             fatal?.(error);

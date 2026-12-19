@@ -116,7 +116,11 @@ export async function initializeMedrunnerSettings() {
     }
 }
 
+let tabCheckerInitialized = false;
 export function initializeTabChecker() {
+    if (tabCheckerInitialized)
+        return;
+    tabCheckerInitialized = true;
     const logicStore = useLogicStore();
 
     const tabChannel = new BroadcastChannel("tab-check");

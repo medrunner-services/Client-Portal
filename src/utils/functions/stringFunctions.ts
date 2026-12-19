@@ -5,10 +5,11 @@ import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
 import { i18n } from "@/i18n.ts";
 import { useLogicStore } from "@/stores/logicStore.ts";
-
 import { discordNotification } from "@/utils/discordReferences";
+
 import { presentFailure, runtimeFailure } from "@/utils/errorDiagnostics";
 import { timestampToFullDateTimeZone, toUserDateString } from "@/utils/functions/dateTimeFunctions.ts";
+import { recoverSessionFailure } from "@/utils/sessionRecovery";
 
 const httpProtocolRegex = /^https?/;
 const newLineCharacterRegex = /\\n/g;
@@ -66,6 +67,8 @@ export function errorString(error: unknown, customMessage?: string): string {
 
 /** Keeps the diagnostic reference separate from the selected translated message. */
 export function errorPresentation(error: unknown, customMessage?: string): ErrorPresentation {
+    if (recoverSessionFailure(error))
+        return "";
     return presentFailure(error, errorString(error, customMessage));
 }
 

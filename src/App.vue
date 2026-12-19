@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 import { computed, onMounted, ref } from "vue";
-
 import { useI18n } from "vue-i18n";
+
 import { RouterView, useRoute, useRouter } from "vue-router";
 import { WSState } from "@/@types/types.ts";
 import GlobalFooter from "@/components/GlobalFooter.vue";
@@ -18,6 +18,7 @@ import { useAlertStore } from "@/stores/alertStore";
 import { useLogicStore } from "@/stores/logicStore.ts";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions";
+import { initializationRetry } from "@/utils/initializationRecovery";
 import { providePortalPresence } from "@/utils/portalPresence";
 
 providePortalPresence();
@@ -131,7 +132,12 @@ function reloadPage() {
             </div>
 
             <div v-else-if="errorLoadingPage || logicStore.errorInitializingApp" class="flex w-full grow items-center justify-center">
-                <GlobalErrorText :text="logicStore.errorInitializingApp || errorLoadingPage || t('error_globalLoading')" />
+                <div class="flex flex-col items-center gap-4">
+                    <GlobalErrorText :text="logicStore.errorInitializingApp || errorLoadingPage || t('error_globalLoading')" />
+                    <button v-if="initializationRetry" type="button" class="rounded-lg border px-4 py-2" @click="initializationRetry()">
+                        {{ t('login_retryInitialization') }}
+                    </button>
+                </div>
             </div>
 
             <RouterView
