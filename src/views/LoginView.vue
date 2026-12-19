@@ -11,7 +11,7 @@ import LoginSettings from "@/components/Login/LoginSettings.vue";
 import LoginWelcome from "@/components/Login/LoginWelcome.vue";
 import { useAlertStore } from "@/stores/alertStore";
 import { useLogicStore } from "@/stores/logicStore";
-import { errorPresentation } from "@/utils/functions/stringFunctions";
+import { presentFailure } from "@/utils/errorDiagnostics";
 import { clearURLParams } from "@/utils/functions/urlFunctions.ts";
 
 const route = useRoute();
@@ -29,7 +29,7 @@ onMounted(() => {
             showLoginRegister.value = true;
         }
         const diagnostic = window.history.state?.loginDiagnostic;
-        alertStore.newAlert(AlertColors.RED, errorPresentation({ message: "", diagnostic }, getErrorText()));
+        alertStore.newAlert(AlertColors.RED, presentFailure({ message: "", diagnostic }, getErrorText()));
         window.history.replaceState({ ...window.history.state, loginDiagnostic: undefined }, "");
         clearURLParams();
     }
@@ -46,7 +46,7 @@ function getErrorText(): string {
         case "registrationDisabled":
             return t("error_loginRegistrationDisabled");
         default:
-            return t("error_generic");
+            return t("login_signInFailed");
     }
 }
 </script>

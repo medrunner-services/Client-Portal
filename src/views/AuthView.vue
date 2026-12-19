@@ -5,15 +5,20 @@ import { LocalStorageItems } from "@/@types/types.ts";
 import GlobalLoader from "@/components/utils/GlobalLoader.vue";
 import { useUserStore } from "@/stores/userStore";
 import { authDiagnosticState, authResponseFailure, authTokenGrant } from "@/utils/authDiagnostics";
-import { runtimeFailure } from "@/utils/errorDiagnostics";
+import { requireReadySession } from "@/utils/initializationOutcome";
 import { initializeApp } from "@/utils/initializeApp";
-import { initializeApi, initializeWebsocket } from "@/utils/medrunnerClient";
+import { initializeApi } from "@/utils/medrunnerClient";
+import { rejectSession } from "@/utils/sessionLifecycle";
+import { enablePassiveRecovery } from "@/utils/sessionRecovery";
 
 const route = useRoute();
 const router = useRouter();
 const userStore = useUserStore();
 
 async function loginFailure(code: string, error: unknown) {
+    enablePassiveRecovery(false);
+    userStore.isAuthenticated = false;
+    rejectSession();
     await router.push({ name: "login", query: { error: code }, state: authDiagnosticState(error) });
 }
 
@@ -51,12 +56,8 @@ onMounted(async () => {
         else
             localStorage.setItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION, grant.refreshTokenExpiration.toISOString());
         initializeApi();
-        await initializeWebsocket();
-        await initializeApp(true);
-        if (!userStore.isAuthenticated) {
-            await loginFailure("generic", runtimeFailure.value ?? { kind: "frontend" });
-            return;
-        }
+        const outcome = await initializeApp(true);
+        requireReadySession(outcome);
         if (route.query.state && route.query.state !== "undefined")
             await router.push(decodeURIComponent(route.query.state as string));
         else

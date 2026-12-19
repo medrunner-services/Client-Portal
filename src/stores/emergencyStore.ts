@@ -17,6 +17,7 @@ export const useEmergencyStore = defineStore("emergency", () => {
 
     function resetTrackedEmergency(): void {
         trackedEmergency.value = undefined;
+        trackedEmergencyTeamDetails.value = undefined;
         trackedEmergencyMessages.value = [];
         isTrackedEmergencyCanceled.value = false;
     }

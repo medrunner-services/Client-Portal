@@ -1,3 +1,5 @@
+import { isCurrentSession, sessionGeneration } from "@/utils/sessionLifecycle";
+
 /**
  * Wait for a brief quiet period before refreshing an entity from a burst of websocket events.
  *
@@ -15,7 +17,12 @@ export function createEventRefresh<T>(
             pendingRefresh.timeout = undefined;
 
             try {
-                pendingRefresh.resolve(await fetchEntity(id));
+                if (!isCurrentSession(pendingRefresh.generation))
+                    throw new DOMException("Session changed", "AbortError");
+                const value = await fetchEntity(id);
+                if (!isCurrentSession(pendingRefresh.generation))
+                    throw new DOMException("Session changed", "AbortError");
+                pendingRefresh.resolve(value);
             }
             catch (error) {
                 pendingRefresh.reject(error);
@@ -46,6 +53,7 @@ export function createEventRefresh<T>(
             reject = promiseReject;
         });
         const pendingRefresh: PendingEventRefresh<T> = {
+            generation: sessionGeneration(),
             promise,
             resolve,
             reject,
@@ -60,6 +68,7 @@ export function createEventRefresh<T>(
 }
 
 interface PendingEventRefresh<T> {
+    generation: number;
     promise: Promise<T>;
     resolve: (value: T) => void;
     reject: (reason?: unknown) => void;

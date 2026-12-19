@@ -22,3 +22,8 @@ export function clearSessionExpirations(): void {
     localStorage.removeItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION);
     localStorage.removeItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
 }
+
+/** Expiration metadata is only a hint to attempt session establishment. */
+export function hasUsableSession(expiration: string | null, now = Date.now()): boolean {
+    return expiration !== null && new Date(expiration).getTime() > now;
+}

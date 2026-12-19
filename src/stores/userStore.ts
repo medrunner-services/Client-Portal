@@ -1,14 +1,15 @@
 import type { HttpModels } from "@medrunner/api-sdk";
 import type { SyncedSettings } from "@/@types/types.ts";
 import type { Page } from "@/utils/functions/apiResponseFunctions";
-
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
 
+import { computed, ref } from "vue";
 import { DateFormatingSetting, LocalStorageItems, MessageNotification } from "@/@types/types.ts";
+
 import { normalizePage, requireBody } from "@/utils/functions/apiResponseFunctions";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
 import { api, apiAdapter } from "@/utils/medrunnerClient";
+import { isCurrentSession, sessionGeneration } from "@/utils/sessionLifecycle";
 
 const rsiUsernameRegex = /.*\/citizens\/([^/]+).*/;
 
@@ -74,7 +75,10 @@ export const useUserStore = defineStore("user", () => {
     }
 
     async function fetchUser(): Promise<HttpModels.Person> {
+        const generation = sessionGeneration();
         const response = await api.client.get();
+        if (!isCurrentSession(generation))
+            throw new DOMException("Session changed", "AbortError");
 
         return requireBody(response);
     }
