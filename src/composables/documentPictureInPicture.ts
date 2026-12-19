@@ -99,7 +99,7 @@ export function useDocumentPictureInPicture(options: PictureInPictureOptions = {
             newWindow.document.body.className = "m-0 dark:bg-gray-800 dark:text-white";
 
             const mount = newWindow.document.createElement("div");
-            mount.className = "flex h-screen flex-col p-2";
+            mount.className = "flex h-screen min-h-0 flex-col pt-2";
             newWindow.document.body.append(mount);
 
             // Fires both when the user closes the PiP window and when we call close().

@@ -493,5 +493,8 @@
     "chat_eventTeamAssigned": "A team was assigned to the mission.",
     "chat_eventTeamReturning": "The responding team started returning.",
     "chat_eventTeamClosed": "A team deployment closed.",
-    "chat_clientName": "Client"
+    "chat_clientName": "Client",
+    "chat_sending": "Sending…",
+    "chat_sendFailed": "Message not sent.",
+    "chat_retrySend": "Retry send"
 }

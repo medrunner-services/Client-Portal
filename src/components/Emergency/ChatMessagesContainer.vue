@@ -15,6 +15,9 @@ import { subscribeEmergency, subscribeHubState } from "@/utils/medrunnerClient";
 
 export interface Props {
     messages: TrackedChatMessageItem[];
+    outgoing?: TrackedChatMessageItem[];
+    composerError?: ErrorPresentation;
+    validationError?: string;
     emergencyId?: string | null;
     emergencyMembers?: HttpModels.Responder[] | null;
     errorLoadingAdditionalMessages?: ErrorPresentation;
@@ -35,6 +38,8 @@ const emit = defineEmits<{
     deleteMessage: [id: string];
     replyMessage: [id: string, author: string];
     typing: [label: string];
+    retryMessage: [id: string];
+    dismissComposerError: [];
 }>();
 const { t } = useI18n();
 const logicStore = useLogicStore();
@@ -69,15 +74,23 @@ const { conversation, labels, eventRows, typingLabel } = usePortalConversation((
     }
 });
 const { pins, morePins, loadingPins, context } = conversation;
-function normalized(message: HttpModels.ChatMessage & { local?: boolean }): ChatMessageRow {
+function normalized(message: HttpModels.ChatMessage & { local?: boolean; error?: boolean; sendError?: string }): ChatMessageRow {
     const row = messageRow(message);
     const identity = props.user?.id === message.senderId ? props.user : props.client?.id === message.senderId ? props.client : props.emergencyMembers?.find(member => member.id === message.senderId);
     return { ...row, author: row.author || identity?.rsiHandle || t(row.staff ? "tracking_chatDefaultStaffName" : "chat_clientName") };
 }
 const messages = computed(() => (context.value?.data ?? props.messages).map(message => localUpdates.value[message.id ?? ""] ?? message));
-const messageRows = computed(() => messages.value.map(normalized));
+const messageRows = computed(() => [...messages.value, ...(props.isTranscript ? [] : props.outgoing ?? [])].map(normalized));
+const composerTime = ref(Date.now());
+watch(() => [props.composerError, props.validationError], () => {
+    composerTime.value = Date.now();
+    if (props.composerError || props.validationError)
+        void latest();
+});
 const items = computed<ChatRow[]>(() => [
     ...(accessDenied.value ? [] : [...messageRows.value, ...eventRows.value]),
+    ...(!props.isTranscript && props.composerError ? [{ kind: "notice" as const, id: "composer", created: composerTime.value, contents: "" }] : []),
+    ...(!props.isTranscript && props.validationError ? [{ kind: "notice" as const, id: "validation", created: composerTime.value, contents: "", dismissible: false }] : []),
     ...(operationError.value && !props.isTranscript ? [{ kind: "notice" as const, id: "operation", created: operationTime.value, contents: "" }] : []),
 ]);
 const pinRows = computed(() => pins.value.map(normalized));
@@ -138,6 +151,10 @@ function actions(message: ChatMessageRow): ChatAction[] {
     return result.map(action => ({ ...action, pending: conversation.pending.value.has(message.id) || !!props.isDeletePending?.(message.id) }));
 }
 function action(id: string, message: ChatMessageRow) {
+    if (id === "retry") {
+        emit("retryMessage", message.id);
+        return;
+    }
     if (id === "reply") {
         emit("replyMessage", message.id, message.author);
     }
@@ -231,20 +248,25 @@ onBeforeUnmount(() => {
     disposers.forEach(dispose => dispose());
 });
 watch(typingLabel, label => emit("typing", label), { immediate: true });
-defineExpose({ activity: (text: string) => conversation.activity(text), stop: () => conversation.stop() });
+function dismiss(id: string) {
+    if (id === "composer")
+        emit("dismissComposerError");
+    else operationError.value = "";
+}
+defineExpose({ latest, activity: (text: string) => conversation.activity(text), stop: () => conversation.stop() });
 </script>
 
 <template>
     <div ref="root" :class="props.isPopupWindow ? 'h-full min-h-0 flex-1' : 'h-[45vh]'" class="flex flex-col">
         <ChatFeed
             ref="feed" :context-mode="!!context" :items="items" :pins="pinRows" :pin-count="pins.length + (morePins ? 1 : 0)" :more-pins="morePins" :loading-pins="loadingPins"
-            :light-theme="!logicStore.darkMode" :transcript="props.isTranscript" :labels="labels" :actions="actions"
+            :light-theme="!logicStore.darkMode" :transcript="props.isTranscript" :read-only="props.readOnly || accessDenied" :labels="labels" :actions="actions"
             :highlight-id="userStore.user.discordId ?? undefined" :highlight-name="userStore.user.rsiHandle ?? undefined"
             :first-unread-id="firstUnread" :unread-count="unreadCount" @action="action" @jump="jump" @load-older="older"
-            @load-pins="conversation.loadPins(true)" @viewport="viewport" @latest="latest" @dismiss="operationError = ''"
+            @load-pins="conversation.loadPins(true)" @viewport="viewport" @latest="latest" @dismiss="dismiss"
         >
-            <template #notice>
-                <GlobalErrorText :text="operationError" />
+            <template #notice="{ item }">
+                <GlobalErrorText :text="item.id === 'composer' ? props.composerError ?? '' : item.id === 'validation' ? props.validationError ?? '' : operationError" :icon="false" />
             </template>
             <template #before>
                 <button v-if="context?.newerToken" type="button" class="mr-chat-reply" @click="conversation.page('newer')">
