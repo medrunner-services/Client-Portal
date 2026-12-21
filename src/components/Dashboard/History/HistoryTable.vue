@@ -3,6 +3,7 @@ import type { HttpModels } from "@medrunner/api-sdk";
 
 import type { HistoryFilterStatus, WebSocketMessage } from "@/@types/types.ts";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+import { HistoryPresenceFilter } from "@medrunner/portal-shared-components";
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { AlertColors, LocalStorageItems } from "@/@types/types.ts";
@@ -44,10 +45,6 @@ const loaded = ref(false);
 
 const ascendingOrder = ref(false);
 const presenceFilters = ref<{ aar?: boolean; feedback?: boolean }>({});
-const presenceControls = [
-    { key: "aar", label: "history_hasAar" },
-    { key: "feedback", label: "history_hasFeedback" },
-] as const;
 const showStatusFilter = ref(false);
 const statusFilterRef = useTemplateRef("statusFilterRef");
 const filteredStatuses = ref<HistoryFilterStatus[]>([]);
@@ -333,33 +330,18 @@ const hasFilters = computed(() => {
                             "
                         >
                             {{ t("history_emergencyName") }}
-                            <details class="relative ml-2 inline-block normal-case">
-                                <summary class="cursor-pointer" :aria-label="t('history_filters')">
-                                    {{ t("history_filters") }}
-                                </summary>
-                                <div
-                                    class="
-                                        absolute top-full left-0 z-50 w-64 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 shadow-md
-                                        dark:border-gray-700 dark:bg-gray-800
-                                    "
-                                >
-                                    <label v-for="control in presenceControls" :key="control.key" class="block">
-                                        {{ t(control.label) }}
-                                        <select
-                                            v-model="presenceFilters[control.key]" class="
-                                                block w-full rounded-sm text-gray-900
-                                                dark:bg-gray-700 dark:text-white
-                                            " @change="reloadHistory()"
-                                        >
-                                            <option :value="undefined">{{ t("history_presenceAny") }}</option>
-                                            <option :value="true">{{ t("history_presencePresent") }}</option>
-                                            <option :value="false">{{ t("history_presenceMissing") }}</option>
-                                        </select>
-                                    </label>
-                                    <HistoryDateFilter :current-start="filterStartDate" :current-end="filterEndDate" @update-filter="updateDateFilter" />
-                                    <HistoryStatusFilter :current-status="filteredStatuses" @update-filter="updateStatusFilter" />
-                                </div>
-                            </details>
+                            <HistoryPresenceFilter
+                                v-model="presenceFilters"
+                                :labels="{
+                                    filters: t('history_filters'),
+                                    aar: t('history_hasAar'),
+                                    feedback: t('history_hasFeedback'),
+                                    any: t('history_presenceAny'),
+                                    present: t('history_presencePresent'),
+                                    missing: t('history_presenceMissing'),
+                                }"
+                                @change="reloadHistory()"
+                            />
                         </div>
                         <div
                             class="
