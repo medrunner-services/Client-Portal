@@ -77,7 +77,7 @@ await (async () => {
 
     app.use(router);
     app.use(i18n);
-    await installDiscordReferences(app);
+    installDiscordReferences(app);
     app.use(ApmVuePlugin, {
         router,
         captureErrors: false,

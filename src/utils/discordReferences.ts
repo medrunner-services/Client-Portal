@@ -1,6 +1,7 @@
 import type { App } from "vue";
-import { createHttpClient, resolveDiscordGuild } from "@medrunner/api-sdk";
+import { createHttpClient, resolveDiscordGuild, withCancellation } from "@medrunner/api-sdk";
 import { createMetadataClient, DiscordReferences, plainText } from "@medrunner/portal-shared-components";
+import { shallowRef } from "vue";
 import { i18n } from "@/i18n";
 import { useLogicStore } from "@/stores/logicStore";
 import { parseMarkdown } from "@/utils/functions/stringFunctions";
@@ -11,17 +12,14 @@ const resolveMetadata: Parameters<typeof createMetadataClient>[0] = async (refer
     return (response?.results ?? []).filter((item): item is typeof item & { reference: NonNullable<typeof item.reference> & { kind: string; id: string }; status: string } => Boolean(item.reference?.kind && item.reference.id && item.status));
 };
 
-export let discordGuildId: string | undefined;
-export let discordMetadata = createMetadataClient(resolveMetadata);
+export const discordGuildId = shallowRef<string>();
+export const discordMetadata = createMetadataClient(resolveMetadata, discordGuildId);
 
 export function discordNotification(text: string | null | undefined, substitutions: Record<string, string>): string {
     return plainText(text, discordMetadata.peek, substitutions);
 }
 
-export async function installDiscordReferences(app: App): Promise<void> {
-    const client = createHttpClient({ baseUrl: import.meta.env.VITE_API_URL }).client;
-    discordGuildId = await resolveDiscordGuild(() => client.discord.guildContext.get());
-    discordMetadata = createMetadataClient(resolveMetadata, discordGuildId);
+export function installDiscordReferences(app: App): void {
     app.use(DiscordReferences, {
         client: discordMetadata,
         locale: () => i18n.global.locale.value,
@@ -33,5 +31,12 @@ export async function installDiscordReferences(app: App): Promise<void> {
             const parsed = new DOMParser().parseFromString(parseMarkdown(`<t:${seconds}:${format}>`), "text/html");
             return { label: parsed.body.textContent ?? "", title: parsed.querySelector("[title]")?.getAttribute("title") ?? "" };
         },
+    });
+
+    const client = createHttpClient({ baseUrl: import.meta.env.VITE_API_URL }).client;
+    void resolveDiscordGuild(() => client.discord.guildContext.get({
+        options: [withCancellation(AbortSignal.timeout(10_000))],
+    })).then((guildId) => {
+        discordGuildId.value = guildId;
     });
 }
