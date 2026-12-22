@@ -112,12 +112,11 @@ jobs:
           "VITE_API_URL": "API_URL",
           "VITE_CALLBACK_URL": "CALLBACK_URL",
           "VITE_DISCORD_CLIENT_ID": "DISCORD_CLIENT_ID",
-          "VITE_DISCORD_SERVER_ID": "DISCORD_SERVER_ID",
           "VITE_ENABLE_APM": "ENABLE_APM",
           "VITE_APM_SERVER_URL": "APM_SERVER_URL",
           "VITE_POSTHOG_TOKEN": "POSTHOG_TOKEN"
         }
-      required-public-env: '["VITE_API_URL","VITE_CALLBACK_URL","VITE_DISCORD_CLIENT_ID","VITE_DISCORD_SERVER_ID"]'
+      required-public-env: '["VITE_API_URL","VITE_CALLBACK_URL","VITE_DISCORD_CLIENT_ID"]'
 
   report:
     needs: [prepare, deploy]
