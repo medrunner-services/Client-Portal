@@ -75,7 +75,7 @@ const { conversation, labels, eventRows, typingLabel } = usePortalConversation((
 });
 const { pins, morePins, loadingPins, context } = conversation;
 function normalized(message: HttpModels.ChatMessage & { local?: boolean; error?: boolean; sendError?: string }): ChatMessageRow {
-    const row = messageRow(message);
+    const row = messageRow(message, props.client?.id);
     const identity = props.user?.id === message.senderId ? props.user : props.client?.id === message.senderId ? props.client : props.emergencyMembers?.find(member => member.id === message.senderId);
     return { ...row, author: row.author || identity?.rsiHandle || t(row.staff ? "tracking_chatDefaultStaffName" : "chat_clientName") };
 }
