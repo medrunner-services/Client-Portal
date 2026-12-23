@@ -5,6 +5,8 @@ import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import catalog from "@/content/whats-new.json";
 
+defineProps<{ announcement?: boolean }>();
+
 const { locale, t } = useI18n();
 const buildVersion = __APP_VERSION__;
 const releases = catalog as WhatsNewCatalog;
@@ -28,7 +30,7 @@ const labels = computed(() => ({
 <template>
     <WhatsNew
         class="whats-new-theme" :catalog="releases" :labels="labels" :locale="locale" :asset-url="assetUrl" :build-version="buildVersion"
-        storage-key="medrunner.client.whatsNew.dismissed"
+        storage-key="medrunner.client.whatsNew.dismissed" :announcement="announcement"
     />
 </template>
 

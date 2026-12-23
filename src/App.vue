@@ -10,12 +10,14 @@ import NotificationPermissionModal from "@/components/Modals/NotificationPermiss
 import WarningNoContactModal from "@/components/Modals/WarningNoContactModal.vue";
 import AlertBanner from "@/components/Navbar/AlertBanner.vue";
 import NavbarContainer from "@/components/Navbar/NavbarContainer.vue";
+import ChangelogRecap from "@/components/Profile/ChangelogRecap.vue";
 import GlobalAlert from "@/components/utils/GlobalAlert.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalLoader from "@/components/utils/GlobalLoader.vue";
 import GlobalRuntimeError from "@/components/utils/GlobalRuntimeError.vue";
 import { useAlertStore } from "@/stores/alertStore";
 import { useLogicStore } from "@/stores/logicStore.ts";
+import { useUserStore } from "@/stores/userStore";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions";
 import { initializationRetry } from "@/utils/initializationRecovery";
@@ -28,6 +30,7 @@ const router = useRouter();
 const { t } = useI18n();
 const alertStore = useAlertStore();
 const logicStore = useLogicStore();
+const userStore = useUserStore();
 
 const isLoadingPage = ref(true);
 const errorLoadingPage = ref<ErrorPresentation>("");
@@ -154,6 +157,11 @@ function reloadPage() {
             <GlobalFooter v-if="!isLoadingPage && route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem' && route.name !== 'chat-popout'" />
         </div>
 
+        <ChangelogRecap
+            v-if="userStore.isAuthenticated && !isLoadingPage && !logicStore.isRouterLoading && !errorLoadingPage && !logicStore.errorInitializingApp
+                && route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem'"
+            announcement
+        />
         <NotificationPermissionModal v-if="logicStore.showNotificationPermissionModal" @close="logicStore.showNotificationPermissionModal = false" />
 
         <WarningNoContactModal
