@@ -38,7 +38,7 @@ export const useEmergencyStore = defineStore("emergency", () => {
     }
 
     async function fetchEmergencyTeamDetail(id: string | null | undefined): Promise<HttpModels.TeamDetails> {
-        const response = await api.emergency.byEmergencyId(requireBody(id)).teamDetails.get();
+        const response = await api.emergency.byEmergencyId(requireBody(id)).teamdetails.get();
 
         return requireBody(response);
     }
@@ -50,7 +50,7 @@ export const useEmergencyStore = defineStore("emergency", () => {
     }
 
     async function cancelEmergency(id: string | null | undefined, reason: number): Promise<void> {
-        await api.emergency.byEmergencyId(requireBody(id)).cancelWithReason.post({ reason });
+        await api.emergency.byEmergencyId(requireBody(id)).cancelwithreason.post({ reason });
     }
 
     async function rateCompletedEmergency(id: string | null | undefined, rating: number, remarks?: string): Promise<void> {
@@ -58,27 +58,27 @@ export const useEmergencyStore = defineStore("emergency", () => {
     }
 
     async function fetchChatMessage(id: string | null | undefined): Promise<HttpModels.ChatMessage> {
-        const response = await api.chatMessage.byId(requireBody(id)).get();
+        const response = await api.chatmessage.byId(requireBody(id)).get();
 
         return requireBody(response);
     }
 
     async function sendEmergencyMessage(chatMessageRequest: HttpModels.NewMessageRequest): Promise<HttpModels.ChatMessage> {
-        const response = await api.chatMessage.post(chatMessageRequest);
+        const response = await api.chatmessage.post(chatMessageRequest);
 
         return requireBody(response);
     }
 
     async function updateEmergencyMessage(id: string | null | undefined, contents: string): Promise<void> {
-        await api.chatMessage.byId(requireBody(id)).put({ contents });
+        await api.chatmessage.byId(requireBody(id)).put({ contents });
     }
 
     async function deleteEmergencyMessage(id: string | null | undefined): Promise<void> {
-        await api.chatMessage.byId(requireBody(id)).delete();
+        await api.chatmessage.byId(requireBody(id)).delete();
     }
 
     async function fetchChatHistory(id: string | null | undefined, token?: string): Promise<Page<HttpModels.ChatMessage>> {
-        const response = await api.chatMessage.conversation.byEmergencyId(requireBody(id)).get({ queryParameters: { limit: 50, paginationToken: token } });
+        const response = await api.chatmessage.conversation.byEmergencyId(requireBody(id)).get({ queryParameters: { limit: 50, paginationToken: token } });
 
         return normalizePage(response);
     }

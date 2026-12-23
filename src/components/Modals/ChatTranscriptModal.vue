@@ -23,6 +23,7 @@ const emergencyStore = useEmergencyStore();
 
 export interface Props {
     emergencyId: string;
+    client: { id: string | null | undefined; rsiHandle: string | null | undefined; discordId: string | null | undefined };
     respondingTeam: HttpModels.Responder[];
 }
 
@@ -80,6 +81,7 @@ async function loadAdditionalMessages(): Promise<void> {
             :emergency-id="props.emergencyId"
             :emergency-members="props.respondingTeam"
             :user="userStore.user"
+            :client="props.client"
             :error-loading-additional-messages
             :keep-scroll-position="true"
             :is-transcript="true"
