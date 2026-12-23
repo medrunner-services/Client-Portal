@@ -1,6 +1,132 @@
 {
-  "current": "v2.11.0-to-v2.12.0",
+  "current": "v2.12.0-to-v2.13.0-dev.12",
   "releases": [
+    {
+      "id": "v2.12.0-to-v2.13.0-dev.12",
+      "from": "v2.12.0",
+      "to": "v2.13.0-dev.12",
+      "dates": {
+        "v2.12.0": "2026-12-17",
+        "v2.13.0-dev.12": "2026-12-23"
+      },
+      "introduction": "See how emergency tracking, chat, history filters, and sign-in work in this update. Select a change for a quick comparison.",
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "emergency-triage",
+              "title": "See when Medrunner is assessing your emergency",
+              "summary": [
+                "Emergency tracking shows when staff are assessing your request. You can still select **Cancel Emergency** until a responding team departs. After a team departs, the tracker shows the emergency as in progress."
+              ],
+              "images": [
+                {
+                  "version": "v2.13.0-dev.12",
+                  "alt": "Client emergency tracking with the assessment message in the Triage state.",
+                  "width": 1008,
+                  "height": 500,
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/images/triage-client-tracking--tracking_triageTitle.png"
+                }
+              ],
+              "diagrams": [
+                {
+                  "version": "v2.13.0-dev.12",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-triage-v2.13.0-dev.12.svg",
+                  "width": 497.29248046875,
+                  "height": 423
+                },
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-triage-v2.12.0.svg",
+                  "width": 526.7176513671875,
+                  "height": 334
+                }
+              ]
+            },
+            {
+              "id": "emergency-chat",
+              "title": "Reply to messages and keep your place in emergency chat",
+              "summary": [
+                "Use **Reply** on a message to keep your response in context. Discord names and mentions show readable references when available. New messages keep your reading position when you scroll back, and **Jump to latest** brings you to the newest messages. If a message fails to send, you can retry it in chat."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.13.0-dev.12",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-chat-v2.13.0-dev.12.svg",
+                  "width": 784.5614013671875,
+                  "height": 327.6000061035156
+                },
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-chat-v2.12.0.svg",
+                  "width": 246.71763610839844,
+                  "height": 287
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "history-filter-choices",
+              "title": "Choose report and feedback filters from the history funnel",
+              "summary": [
+                "In desktop **History**, select the funnel next to **Emergency name**. Pick **Any**, **Submitted**, or **Missing** for reports and feedback. Date and status still have their own filters."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.13.0-dev.12",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/history-filter-choices-v2.13.0-dev.12.svg",
+                  "width": 246,
+                  "height": 399
+                },
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/history-filter-choices-v2.12.0.svg",
+                  "width": 246,
+                  "height": 399
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "session-recovery",
+              "title": "Stay signed in when a valid session can be recovered",
+              "summary": [
+                "If your connection drops or session renewal is temporarily unavailable, the portal can continue with a valid session. It prompts you to sign in again when your session can no longer be recovered. Sign-in failures appear as notices so you can see what needs attention."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.13.0-dev.12",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/session-recovery-v2.13.0-dev.12.svg",
+                  "width": 393.2411804199219,
+                  "height": 399
+                },
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/session-recovery-v2.12.0.svg",
+                  "width": 246.71763610839844,
+                  "height": 334
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "v2.11.0-to-v2.12.0",
       "from": "v2.11.0",

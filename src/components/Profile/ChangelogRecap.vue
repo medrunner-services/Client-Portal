@@ -6,6 +6,7 @@ import { useI18n } from "vue-i18n";
 import catalog from "@/content/whats-new.json";
 
 const { locale, t } = useI18n();
+const buildVersion = __APP_VERSION__;
 const releases = catalog as WhatsNewCatalog;
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 const labels = computed(() => ({
@@ -26,7 +27,7 @@ const labels = computed(() => ({
 
 <template>
     <WhatsNew
-        class="whats-new-theme" :catalog="releases" :labels="labels" :locale="locale" :asset-url="assetUrl"
+        class="whats-new-theme" :catalog="releases" :labels="labels" :locale="locale" :asset-url="assetUrl" :build-version="buildVersion"
         storage-key="medrunner.client.whatsNew.dismissed"
     />
 </template>
