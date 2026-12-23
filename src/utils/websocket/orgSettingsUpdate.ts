@@ -12,7 +12,7 @@ export async function orgSettingsUpdate() {
     const { t } = i18n.global;
 
     try {
-        const response = await api.orgSettings.public.get();
+        const response = await api.orgsettings.public.get();
         logicStore.medrunnerSettings = requireBody(response);
     }
     catch (_e) {

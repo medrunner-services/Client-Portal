@@ -17,7 +17,7 @@ async function renewSessionAndReconnect(): Promise<void> {
     try {
         logicStore.wsManualReconnect = true;
         await emergencySession?.stop();
-        credentials.invalidate();
+        credentials.requestRenewal?.();
         await credentials.getCredential("Session renewal");
         if (ws)
             await emergencySession.start();

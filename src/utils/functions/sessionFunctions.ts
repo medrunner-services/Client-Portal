@@ -27,3 +27,11 @@ export function clearSessionExpirations(): void {
 export function hasUsableSession(expiration: string | null, now = Date.now()): boolean {
     return expiration !== null && new Date(expiration).getTime() > now;
 }
+
+/** Acquisition failed temporarily; a still-valid lease is handled by the SDK before this boundary. */
+export function isSessionUnavailable(error: unknown): boolean {
+    if (typeof error !== "object" || error === null || !("operationId" in error) || error.operationId !== "Auth_ExchangeToken")
+        return false;
+    const failure = error as { kind?: string; status?: number };
+    return failure.kind === "transport" || failure.status === 408 || failure.status === 429 || (failure.status !== undefined && failure.status >= 500);
+}

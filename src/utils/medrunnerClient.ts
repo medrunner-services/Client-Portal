@@ -1,5 +1,5 @@
 import type { DecodedHubContracts, HubStateChange } from "@medrunner/api-sdk";
-import { cookieSession, createHttpClient, createHubSession, createTokenExchange } from "@medrunner/api-sdk";
+import { cookieSession, createHttpClient, createHubSession, createTokenExchange, normalizeFailure } from "@medrunner/api-sdk";
 import { browserCookieExpiryStore } from "@medrunner/api-sdk/browser";
 import { beginSession, isCurrentSession, sessionGeneration } from "@/utils/sessionLifecycle";
 import { recoverSessionFailure } from "@/utils/sessionRecovery";
@@ -74,7 +74,7 @@ export function initializeApi(baseUrl: string = import.meta.env.VITE_API_URL) {
             throw new DOMException("Session changed", "AbortError");
         return response;
     };
-    credentials = cookieSession({ exchange: createTokenExchange({ baseUrl, credentials: "include", fetch: sessionFetch }), store: browserCookieExpiryStore() });
+    credentials = cookieSession({ exchange: createTokenExchange({ baseUrl, credentials: "include", fetch: sessionFetch }), store: browserCookieExpiryStore(), onRenewalFailure: error => console.warn(normalizeFailure(error, { operationId: "Auth_ExchangeToken" }).toLogRecord()) });
     const getCredential = credentials.getCredential.bind(credentials);
     credentials.getCredential = async (source, signal) => {
         const generation = sessionGeneration();
