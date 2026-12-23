@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HttpModels } from "@medrunner/api-sdk";
-import { Class, MissionStatus } from "@medrunner/api-sdk";
+import { Class, isActiveMissionStatus, MissionStatus } from "@medrunner/api-sdk";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -269,7 +269,7 @@ async function addTextToClipboard(text: string | null | undefined) {
                                 </svg>
                                 <svg
                                     v-else-if="
-                                        (props.emergency.status === MissionStatus.Created || props.emergency.status === MissionStatus.Received || props.emergency.status === MissionStatus.InProgress)
+                                        isActiveMissionStatus(props.emergency.status)
                                     "
                                     class="size-3"
                                     aria-hidden="true"

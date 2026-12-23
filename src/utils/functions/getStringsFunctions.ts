@@ -90,6 +90,8 @@ export function getStatusString(id: number | null | undefined): string {
             return t("history_created");
         case MissionStatus.Received:
             return t("history_received");
+        case MissionStatus.Triage:
+            return t("history_triage");
         case MissionStatus.InProgress:
             return t("history_inProgress");
         case MissionStatus.Success:
@@ -125,23 +127,25 @@ export function getCodeTypeString(type: number | null | undefined): string {
 export function getEmergencyStatusTitle(status: number | null | undefined): string {
     const { t } = i18n.global;
     switch (status) {
-        case 1:
+        case MissionStatus.Received:
             return t("tracking_messageReceived");
-        case 2:
+        case MissionStatus.Triage:
+            return t("tracking_triageTitle");
+        case MissionStatus.InProgress:
             return t("tracking_helpOnTheWay");
-        case 3:
+        case MissionStatus.Success:
             return t("tracking_operationSuccessful");
-        case 4:
+        case MissionStatus.Failed:
             return t("tracking_operationFailed");
-        case 5:
+        case MissionStatus.NoContact:
             return t("tracking_operationNoContact");
-        case 6:
+        case MissionStatus.Canceled:
             return t("tracking_operationCanceled");
-        case 7:
+        case MissionStatus.Refused:
             return t("tracking_operationRefused");
-        case 8:
+        case MissionStatus.Aborted:
             return t("tracking_operationAborted");
-        case 9:
+        case MissionStatus.ServerError:
             return t("tracking_serverError");
         default:
             return "Unknown";
@@ -151,23 +155,25 @@ export function getEmergencyStatusTitle(status: number | null | undefined): stri
 export function getEmergencyStatusSubtitle(status: number | null | undefined): string {
     const { t } = i18n.global;
     switch (status) {
-        case 1:
+        case MissionStatus.Received:
             return t("tracking_statusTextReceived");
-        case 2:
+        case MissionStatus.Triage:
+            return t("tracking_triageSubtitle");
+        case MissionStatus.InProgress:
             return t("tracking_statusTextOnTheirWay");
-        case 3:
+        case MissionStatus.Success:
             return t("tracking_statusTextSuccess");
-        case 4:
+        case MissionStatus.Failed:
             return t("tracking_statusTextFailed");
-        case 5:
+        case MissionStatus.NoContact:
             return t("tracking_statusTextNoContact");
-        case 6:
+        case MissionStatus.Canceled:
             return t("tracking_statusTextConfirmedCanceled");
-        case 7:
+        case MissionStatus.Refused:
             return t("tracking_statusTextRefused");
-        case 8:
+        case MissionStatus.Aborted:
             return t("tracking_statusTextAborted");
-        case 9:
+        case MissionStatus.ServerError:
             return t("tracking_statusTextServerError");
         default:
             return "Unknown";
@@ -219,7 +225,10 @@ export function getStatusColor(id: number | null | undefined): string {
             return "bg-teal-100 text-teal-800";
         case MissionStatus.ServerError:
             return "bg-pink-100 text-pink-800";
-        case MissionStatus.Created || MissionStatus.Received || MissionStatus.InProgress:
+        case MissionStatus.Created:
+        case MissionStatus.Received:
+        case MissionStatus.Triage:
+        case MissionStatus.InProgress:
             return "bg-slate-100 text-slate-800";
         default:
             return "bg-gray-100 text-gray-800";
