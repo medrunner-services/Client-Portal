@@ -1,0 +1,231 @@
+{
+  "current": "v2.11.0-to-v2.12.0",
+  "releases": [
+    {
+      "id": "v2.11.0-to-v2.12.0",
+      "from": "v2.11.0",
+      "to": "v2.12.0",
+      "dates": {
+        "v2.11.0": "2026-12-16",
+        "v2.12.0": "2026-12-17"
+      },
+      "introduction": "These updates cover what you’ll see in the Client Portal when you check who’s online, look through past emergencies, or sign in. Choose an item for a quick explanation and a before-and-after comparison.",
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "live-presence",
+              "title": "See how many people are online in the Client Portal",
+              "summary": [
+                "A people icon in the navigation shows how many people are online in the Client Portal. Open it for counts on your page and across the portal, broken down by activity level.",
+                "Profile → Settings now has a **Live presence** switch. Turning it off hides the counts and stops sharing your presence. The previous version had no live counts or presence setting."
+              ],
+              "images": [
+                {
+                  "version": "v2.12.0",
+                  "alt": "Client Portal Settings after, with the Live presence switch outlined.",
+                  "width": 840,
+                  "height": 856,
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/images/live-presence-v2.12.0.png"
+                },
+                {
+                  "version": "v2.11.0",
+                  "alt": "Client Portal Settings before, with Dark mode outlined. Analytics comes immediately after it.",
+                  "width": 840,
+                  "height": 800,
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/images/live-presence-v2.11.0.png"
+                }
+              ],
+              "diagrams": []
+            },
+            {
+              "id": "history-report-feedback",
+              "title": "Filter emergency history by reports and feedback",
+              "summary": [
+                "In desktop **History**, a **Filters** menu beside the emergency name column lets you show emergencies by whether an after-action report or client feedback was submitted.",
+                "You can choose **Any**, **Submitted**, or **Missing** for each. Date and status filters still work as before and are also available in the menu."
+              ],
+              "images": [
+                {
+                  "version": "v2.12.0",
+                  "alt": "Desktop emergency history after, showing the open Filters menu with After Action Report and Client feedback choices.",
+                  "width": 1060,
+                  "height": 720,
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/images/history-filters-v2.12.0.png"
+                },
+                {
+                  "version": "v2.11.0",
+                  "alt": "Desktop emergency history before, with the Emergency name column heading outlined.",
+                  "width": 1060,
+                  "height": 720,
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/images/history-filters-v2.11.0.png"
+                }
+              ],
+              "diagrams": [
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/history-report-feedback-v2.12.0.svg",
+                  "width": 293.0833435058594,
+                  "height": 399
+                },
+                {
+                  "version": "v2.11.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/history-report-feedback-v2.11.0.svg",
+                  "width": 481.109375,
+                  "height": 263
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "timeline-dates",
+              "title": "Apply emergency chart dates as you choose them",
+              "summary": [
+                "When you enter a valid custom date range on the dashboard’s emergency chart, it refreshes automatically. Previously you pressed **Apply filter** to see the new range.",
+                "The chart also uses the same dates as your selection when counting emergencies."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/timeline-dates-v2.12.0.svg",
+                  "width": 276,
+                  "height": 334
+                },
+                {
+                  "version": "v2.11.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/timeline-dates-v2.11.0.svg",
+                  "width": 276,
+                  "height": 391
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "success-rate",
+              "title": "See 0% when no recorded emergencies succeeded",
+              "summary": [
+                "The dashboard now shows **0%** when your recorded emergencies had no successful outcomes. It still shows **No data** when there are no recorded outcomes. Previously the dashboard showed **No data** in both cases.",
+                "During an emergency, the tracker also shows a reported responder success rate of **0%** where it previously left the rate out."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/success-rate-v2.12.0.svg",
+                  "width": 269.01080322265625,
+                  "height": 271
+                },
+                {
+                  "version": "v2.11.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/success-rate-v2.11.0.svg",
+                  "width": 272.5208435058594,
+                  "height": 288.6000061035156
+                }
+              ]
+            },
+            {
+              "id": "link-session",
+              "title": "Retry sign-in after linking your Star Citizen account",
+              "summary": [
+                "After you link your Star Citizen account, the portal renews your session before opening the dashboard. If renewal fails, **Retry session renewal** lets you try again without linking your account a second time.",
+                "Previously the portal opened the dashboard as soon as the account linked."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/link-session-v2.12.0.svg",
+                  "width": 396.46435546875,
+                  "height": 414
+                },
+                {
+                  "version": "v2.11.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/link-session-v2.11.0.svg",
+                  "width": 276,
+                  "height": 287
+                }
+              ]
+            },
+            {
+              "id": "short-sign-in-settings",
+              "title": "Reach sign-in settings on short screens",
+              "summary": [
+                "The sign-in panel now scrolls below its header when it runs out of room. Open the settings icon and scroll to reach the lower controls without losing the header.",
+                "The same settings are available. Previously the bottom of the panel could extend past the screen."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.12.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/short-sign-in-settings-v2.12.0.svg",
+                  "width": 219.21434020996094,
+                  "height": 390
+                },
+                {
+                  "version": "v2.11.0",
+                  "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/short-sign-in-settings-v2.11.0.svg",
+                  "width": 246.71763610839844,
+                  "height": 310
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.10.1-to-v2.11.0",
+      "from": "v2.10.1",
+      "to": "v2.11.0",
+      "dates": {
+        "v2.10.1": "2026-12-15",
+        "v2.11.0": "2026-12-16"
+      },
+      "introduction": "This update added another way to keep in touch with responders during an emergency. Open the item for a quick comparison of the chat windows.",
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "chat-keep-on-top",
+              "title": "Keep emergency chat visible while you play",
+              "summary": [
+                "In emergency chat, **Keep on top** opens a small window that stays above other windows in supported browsers. You can read and reply there, and closing it returns the conversation to the portal with your draft intact.",
+                "The regular pop-out chat is still available. Previously it was the only way to open chat outside the portal page."
+              ],
+              "images": [],
+              "diagrams": [
+                {
+                  "version": "v2.11.0",
+                  "asset": "whats-new/v2.10.1-to-v2.11.0/diagrams/chat-keep-on-top-v2.11.0.svg",
+                  "width": 547.1668701171875,
+                  "height": 287
+                },
+                {
+                  "version": "v2.10.1",
+                  "asset": "whats-new/v2.10.1-to-v2.11.0/diagrams/chat-keep-on-top-v2.10.1.svg",
+                  "width": 246.71763610839844,
+                  "height": 287
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
