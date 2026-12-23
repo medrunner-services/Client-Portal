@@ -226,6 +226,1074 @@
           ]
         }
       ]
+    },
+    {
+      "id": "v2.10.0",
+      "to": "v2.10.0",
+      "dates": {
+        "v2.10.0": "2026-12-15"
+      },
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added step-by-step emergency details and pop-out chat.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added new location types and language options.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Improved history filters, charts and mobile layouts.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Added copyable error IDs to make reporting problems easier.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed emergency availability, location validation and sign-in issues.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Fixed chat formatting, including detail messages forwarded to Discord.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.9.0",
+      "to": "v2.9.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added the ability to rate an emergency threw a link.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added a setting to choose the 12h or 24h time format and override their language preference.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Added the ability to delete chat messages.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Improved errors when loading the app.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Improved \"Emergency rule\" modal texte to take into account the status of the users settings.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed a bug that allowed users to edit their previous message even when the chat input was not empty.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.8.3",
+      "to": "v2.8.3",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added the ability to edit chat messages.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Improved auth stability.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Added back unique session per domain.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Added time difference between emergency states in history.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Added support for multiple line sin chat input.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "Made new features available instantly after user rank update.",
+              "historical": true
+            },
+            {
+              "id": "change-4",
+              "title": "Improved localized date visuals.",
+              "historical": true
+            },
+            {
+              "id": "change-5",
+              "title": "Improved plurals for some strings.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed some bugs linked to auth.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Fixed small UI issues.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.8.0",
+      "to": "v2.8.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added an update banner to inform the user of a new update and ask them to refresh the page.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added the \"Contested Zones\" location option in the emergency detail form.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Improved error messages on initial load of the page.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Improved error messages on registration.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "Greatly improved the notification system, no duplicate notifications should be possible now!",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed an authentication issue that caused some users to be disconnected on a regular basis.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.7.2",
+      "to": "v2.7.2",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added a link to the staff portal for medrunner staff.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added an indicator when connexion issues are detected and when a disconnection happens.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Revamped markdown formatting across the app! We now support the full common mark standard and some extras chat messages!",
+              "historical": true
+            },
+            {
+              "id": "feature-4",
+              "title": "Added the ability for non-linked account to access the app and submit emergencies.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Changed wording \"Server error\" to \"Game error\".",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Changed wording \"QRF\" to \"CAP\".",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.7.1",
+      "to": "v2.7.1",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Features are now synced with Medrunner Org settings.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added an alert banner to display global announcements.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Service status on the emergency page is now synced in real time.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Improved text wrapping on small screens.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.7.0",
+      "to": "v2.7.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added a new pop up to easily enable notifications.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added a new login page when the user tries to log-in with an unknown discord account.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Added user badges in the profile.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Added a link to medrunner.space on the login page.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "The name of the responding medrunner teams is now displayed on the emergency page.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "Made the loader use the same theme as the rest of the app, no more flash bangs for dark mode users!",
+              "historical": true
+            },
+            {
+              "id": "change-4",
+              "title": "Improved navigation and loading times.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed little bugs.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.6.0",
+      "to": "v2.6.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "The portal is now out of Beta!",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added the ability to redeem promotional codes to your account, and see what codes you have redeemed in your profile.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Added Norwegian to the available languages.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Improved error codes across the app.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Made the cancel emergency button disabled instead of hidden.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed bug where spamming enter key would send the same message multiple times in chat.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Fixed a lot of little bugs.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.5.6",
+      "to": "v2.5.6",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added the \"Distribution Center\" as a location in the emergency form.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Improved the alert messages.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed a duplication bug in the history section.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.5.3",
+      "to": "v2.5.3",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Added missing helper message on account linking.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Fixed animation on login screen not re-activating after setting update.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.5.1",
+      "to": "v2.5.1",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "The total number of emergencies in the breakdown graph did not respect the theme.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.5.0",
+      "to": "v2.5.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Warning on the dashboard after a no-contact emergency.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Emergency rules popup for new users when reporting an emergency.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "A reset default button in settings to clear the synced settings.",
+              "historical": true
+            },
+            {
+              "id": "feature-4",
+              "title": "You can now delete your medrunner account in your profile.",
+              "historical": true
+            },
+            {
+              "id": "feature-5",
+              "title": "Setting to open discord links in native app or web.",
+              "historical": true
+            },
+            {
+              "id": "feature-6",
+              "title": "Some settings are now synced to your account across your devices.",
+              "historical": true
+            },
+            {
+              "id": "feature-7",
+              "title": "Added a new notification system that bypass the 'Do not Disturb' in windows. Can be toggled in the settings.",
+              "historical": true
+            },
+            {
+              "id": "feature-8",
+              "title": "The emergency graph can now be toggled to display a week, a month, two moth or 90 days.",
+              "historical": true
+            },
+            {
+              "id": "feature-9",
+              "title": "Added more settings for notifications. You can now toggle on or off each notification independently.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Messages now support new lines with '\\n'.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Improved the linking account procedure with more information.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "More details in the \"In game beacon\" question in the emergency details form.",
+              "historical": true
+            },
+            {
+              "id": "change-4",
+              "title": "Type of location in emergency details form.",
+              "historical": true
+            },
+            {
+              "id": "change-5",
+              "title": "Added more explanation after submitting emergencies.",
+              "historical": true
+            },
+            {
+              "id": "change-6",
+              "title": "Added a link to the new API documentation.",
+              "historical": true
+            },
+            {
+              "id": "change-7",
+              "title": "Long chat messages are now truncated with a 'Read more' button to show them in full.",
+              "historical": true
+            },
+            {
+              "id": "change-8",
+              "title": "Changed 'Nearest location' to 'Nearest moon' in emergency form.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Clicking on notifications now redirects you to the correct page.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Fixed issue where scroll was blocked when clicking out of certain modals.",
+              "historical": true
+            },
+            {
+              "id": "fix-3",
+              "title": "You will now see the emergency completion message even if you where on the details form page.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.3.2",
+      "to": "v2.3.2",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Added a log out button in the linking form.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.3.1",
+      "to": "v2.3.1",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "User was not correctly redirected after linking account in some specific cases.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.3.0",
+      "to": "v2.3.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added debug info to the current ongoing emergency and the history emergencies.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "The page the user landed on is now saved throughout the login process.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "Removed access to the Medrunner blocklist.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "The chat box will now be hidden when the mission was submitted on discord.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Chat messages will now load all the way up and be loaded only a few at a time.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "The chat box messages styling has been improved.",
+              "historical": true
+            },
+            {
+              "id": "change-4",
+              "title": "Improved performance in the dashboard.",
+              "historical": true
+            },
+            {
+              "id": "change-5",
+              "title": "Their will no longer be an automatic message sent at the beginning of each emergency.",
+              "historical": true
+            },
+            {
+              "id": "change-6",
+              "title": "The disconnect button was moved and renamed to log out to improve clarity.",
+              "historical": true
+            },
+            {
+              "id": "change-7",
+              "title": "Improved loading screen.",
+              "historical": true
+            },
+            {
+              "id": "change-8",
+              "title": "Improved error handling when the app failed after being brought back from sleep.",
+              "historical": true
+            },
+            {
+              "id": "change-9",
+              "title": "The url is now cleaned after the message has been read in the url.",
+              "historical": true
+            },
+            {
+              "id": "change-10",
+              "title": "Optimized images.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "The nearest location card in the emergency tracking was shown even when the user did not select one in the form.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "The user is now disconnected on multiple failed automatic logins.",
+              "historical": true
+            },
+            {
+              "id": "fix-3",
+              "title": "Fixed date format not displaying correctly.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.2.2",
+      "to": "v2.2.2",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Added chat transcripts in emergency history.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added the cancel reason in emergency history.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Integrated the bug report form inside the portal.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Improved UI and texts for blocked users.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "Improved errors in the linking form.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Fixed a few styling issues and visual bugs.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.2.0",
+      "to": "v2.2.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "Enabled registrations! Anyone can now sign up with a discord account and link it to their RSI account.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Added a text in the history table when a user has no past emergencies.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.1.3",
+      "to": "v2.1.3",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "very long words in chat messages did not break correctly.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Time until death of client in chat message did not parse correctly.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.1.2",
+      "to": "v2.1.2",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Blocked user clearly see what they can and cannot do in the portal and have a warning message in their dashboard.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Duplication of emergencies in history table when changing the lines per row.",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.1.0",
+      "to": "v2.1.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "You can now get pinged in chat! If a someone pings you with a @ symbole before your name you will see your name highlighted and receive a browser notification.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added Chinese Traditional to the list of available languages.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "Aligned the modal titles with the close icon.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Made the team lead stand out in the emergency history.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "Restricted the responder success rate to show only when there is at least 3 responders.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Missing translations in some buttons.",
+              "historical": true
+            },
+            {
+              "id": "fix-2",
+              "title": "Chat messages of a user showing as \"Medrunner staff\" in the chat box",
+              "historical": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "v2.0.0",
+      "to": "v2.0.0",
+      "dates": {},
+      "groups": [
+        {
+          "kind": "feature",
+          "heading": "Features",
+          "changes": [
+            {
+              "id": "feature-1",
+              "title": "New UI! We refreshed the UI for a more modern and slick look.",
+              "historical": true
+            },
+            {
+              "id": "feature-2",
+              "title": "Added a dashboard with lots of graphs to better understand how your emergencies went.",
+              "historical": true
+            },
+            {
+              "id": "feature-3",
+              "title": "A Service Status card was added to help you see if our emergency services are operational or not before submitting an emergency.",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "change",
+          "heading": "Changes",
+          "changes": [
+            {
+              "id": "change-1",
+              "title": "The User Profile modal was put into a dedicated page with the API Token management.",
+              "historical": true
+            },
+            {
+              "id": "change-2",
+              "title": "Redesign of the emergency section in it's own page. It's is much easier to understand the forms and chat without the history section in the same page, content shifting has been greatly reduced.",
+              "historical": true
+            },
+            {
+              "id": "change-3",
+              "title": "The history table was remade from the ground up making it much easier to navigate and understand the information presented. A selector to choose the number of row per pages was added for those who wants to see them all at once!",
+              "historical": true
+            },
+            {
+              "id": "change-4",
+              "title": "The emergency success rate is now shown to the tenth.",
+              "historical": true
+            },
+            {
+              "id": "change-5",
+              "title": "Changed the animation settings on the login screen to use sliders instead of number fields. Much more fun to play with sliders!",
+              "historical": true
+            }
+          ]
+        },
+        {
+          "kind": "fix",
+          "heading": "Fixes",
+          "changes": [
+            {
+              "id": "fix-1",
+              "title": "Lots of bugs where corrected while refactoring our codebase for the new UI!",
+              "historical": true
+            }
+          ]
+        }
+      ]
     }
   ]
 }
