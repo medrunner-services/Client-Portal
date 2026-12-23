@@ -20,7 +20,7 @@ vi.mock("@/router", () => ({ default: { replace: state.navigate } }));
 vi.mock("@/stores/userStore", () => ({ useUserStore: () => state.user }));
 vi.mock("@/stores/alertStore", () => ({ useAlertStore: () => ({ newAlert: state.alert }) }));
 vi.mock("@/stores/logicStore", () => ({ useLogicStore: () => state.logic }));
-vi.mock("@/utils/medrunnerClient", () => ({ emergencySession: { dispose: state.dispose } }));
+vi.mock("@/utils/medrunnerClient", () => ({ initializeApi: vi.fn(), emergencySession: { dispose: state.dispose } }));
 vi.mock("@/stores/emergencyStore", () => ({ useEmergencyStore: () => ({ resetTrackedEmergency: state.clear }) }));
 vi.mock("@/utils/initializeApp", () => ({ initializeApp: state.initialize }));
 
@@ -72,6 +72,7 @@ it("quietly handles missing startup sessions", async () => {
 it("offers coalesced retry without discarding session metadata", async () => {
     state.initialize.mockResolvedValueOnce({ kind: "retryable-failure", error: { kind: "transport" } }).mockResolvedValue({ kind: "ready" });
     await initializeWithRecovery(true);
+    await vi.dynamicImportSettled();
     expect(initializationRetry.value).toBeTypeOf("function");
     const retry = initializationRetry.value!;
     await Promise.all([retry(), retry()]);
@@ -95,4 +96,17 @@ it("discards a delayed entity refresh from a previous session", async () => {
     finally {
         vi.useRealTimers();
     }
+});
+
+it("temporary renewal unavailability suspends expired access without deleting expiry hints", async () => {
+    const generation = sessionGeneration();
+    const failure = { kind: "http", status: 503, operationId: "Auth_ExchangeToken" };
+    expect(recoverSessionFailure(failure, generation)).toBe(true);
+    expect(localStorage.removeItem).not.toHaveBeenCalled();
+    expect(state.user.isAuthenticated).toBe(false);
+    expect(state.navigate).not.toHaveBeenCalled();
+    expect(state.alert).not.toHaveBeenCalled();
+    expect(state.logic.errorInitializingApp).not.toEqual("");
+    await vi.dynamicImportSettled();
+    expect(initializationRetry.value).toBeTypeOf("function");
 });

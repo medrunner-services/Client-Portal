@@ -16,6 +16,8 @@ export function initializeWithRecovery(apiConnected: boolean): Promise<void> {
 async function run(apiConnected: boolean) {
     const wasRetry = initializationRetry.value !== null;
     initializationRetry.value = null;
+    if (wasRetry)
+        (await import("@/utils/medrunnerClient")).initializeApi();
     const outcome = await initializeApp(apiConnected);
     const logic = useLogicStore();
     if (outcome.kind === "ready") {

@@ -74,7 +74,7 @@ it("shares one cookie renewal across concurrent HTTP requests and hub credential
     let exchanges = 0;
     vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
         expect(init?.credentials).toBe("include");
-        if (String(url).endsWith("/Auth/exchange")) {
+        if (String(url).endsWith("/auth/exchange")) {
             exchanges++;
             await Promise.resolve();
             return Response.json(grant);
@@ -83,7 +83,7 @@ it("shares one cookie renewal across concurrent HTTP requests and hub credential
         return Response.json([]);
     }));
     initializeApi("https://api.medrunner.invalid");
-    await Promise.all([api.auth.apiTokens.get(), api.auth.apiTokens.get(), credentials.getCredential("signalr")]);
+    await Promise.all([api.auth.apitokens.get(), api.auth.apitokens.get(), credentials.getCredential("signalr")]);
     expect(exchanges).toBe(1);
     expect(storage.get("accessTokenExpiration")).toBe(grant.accessTokenExpiration);
     await initializeWebsocket();

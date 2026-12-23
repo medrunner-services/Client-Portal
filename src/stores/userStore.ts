@@ -2,14 +2,16 @@ import type { HttpModels } from "@medrunner/api-sdk";
 import type { SyncedSettings } from "@/@types/types.ts";
 import type { Page } from "@/utils/functions/apiResponseFunctions";
 import { defineStore } from "pinia";
-
 import { computed, ref } from "vue";
 import { DateFormatingSetting, LocalStorageItems, MessageNotification } from "@/@types/types.ts";
 
+import { useEmergencyStore } from "@/stores/emergencyStore";
+import { authResponseFailure } from "@/utils/authDiagnostics";
+
 import { normalizePage, requireBody } from "@/utils/functions/apiResponseFunctions";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
-import { api, apiAdapter } from "@/utils/medrunnerClient";
-import { isCurrentSession, sessionGeneration } from "@/utils/sessionLifecycle";
+import { api } from "@/utils/medrunnerClient";
+import { beginSession, isCurrentSession, sessionGeneration } from "@/utils/sessionLifecycle";
 
 const rsiUsernameRegex = /.*\/citizens\/([^/]+).*/;
 
@@ -50,13 +52,17 @@ export const useUserStore = defineStore("user", () => {
 
     async function disconnectUser(): Promise<void> {
         try {
-            // Kiota requires a model argument even though cookie sign-out permits an absent body.
-            const request = api.auth.signOut.toPostRequestInformation({});
-            request.content = undefined;
-            await apiAdapter.sendNoResponseContent(request, undefined);
+            const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/signout`, { method: "POST", credentials: "include" });
+            if (!response.ok)
+                throw await authResponseFailure(response);
         }
         finally {
+            beginSession();
             isAuthenticated.value = false;
+            user.value = {};
+            redeemedCodes.value = [];
+            isBlocked.value = false;
+            useEmergencyStore().resetTrackedEmergency();
             localStorage.removeItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION);
             localStorage.removeItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
             void stopWebsocket();
@@ -102,19 +108,19 @@ export const useUserStore = defineStore("user", () => {
     }
 
     async function fetchUserApiTokens(): Promise<HttpModels.ApiToken[]> {
-        const response = await api.auth.apiTokens.get();
+        const response = await api.auth.apitokens.get();
 
         return requireBody(response);
     }
 
     async function createApiToken(name: string, scopes: string[], expirationDate?: Date): Promise<string> {
-        const response = await api.auth.apiTokens.post({ name, scopes, expirationDate });
+        const response = await api.auth.apitokens.post({ name, scopes, expirationDate });
 
         return requireBody(response);
     }
 
     async function deleteApiToken(id: string | null | undefined): Promise<void> {
-        await api.auth.apiTokens.byId(requireBody(id)).delete();
+        await api.auth.apitokens.byId(requireBody(id)).delete();
     }
 
     async function setSettings(settings: Record<string, unknown>): Promise<void> {
@@ -126,7 +132,7 @@ export const useUserStore = defineStore("user", () => {
             }
         }
 
-        await api.client.settings.clientPortal.put({ settingsBlob: JSON.stringify(mergedSettings) });
+        await api.client.settings.clientportal.put({ settingsBlob: JSON.stringify(mergedSettings) });
     }
 
     async function deleteAccount(): Promise<void> {

@@ -107,7 +107,7 @@ export async function initializeMedrunnerSettings() {
 
     if (userStore.isAuthenticated) {
         try {
-            const response = await api.orgSettings.public.get();
+            const response = await api.orgsettings.public.get();
             logicStore.medrunnerSettings = requireBody(response);
         }
         catch (_e) {
