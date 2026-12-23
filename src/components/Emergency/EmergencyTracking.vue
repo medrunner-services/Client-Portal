@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { HttpModels } from "@medrunner/api-sdk";
 
-import { Class } from "@medrunner/api-sdk";
+import { canCancelMission, Class, MissionStatus } from "@medrunner/api-sdk";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -292,8 +292,8 @@ const showSuccessRate = computed(() => {
                 "
             >
                 <GlobalButton
-                    :disabled="emergencyStore.trackedEmergency.status !== 1"
-                    :title="emergencyStore.trackedEmergency.status !== 1 ? t('tracking_titleNoCancel') : null"
+                    :disabled="!canCancelMission(emergencyStore.trackedEmergency.status)"
+                    :title="emergencyStore.trackedEmergency.status === MissionStatus.InProgress ? t('tracking_titleNoCancel') : null"
                     icon="cancel"
                     size="full"
                     @click="displayCancelEmergencyModal = true"

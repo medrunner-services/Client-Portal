@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HttpModels } from "@medrunner/api-sdk";
-import { Class, MissionStatus } from "@medrunner/api-sdk";
+import { Class, isActiveMissionStatus, MissionStatus } from "@medrunner/api-sdk";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -269,7 +269,7 @@ async function addTextToClipboard(text: string | null | undefined) {
                                 </svg>
                                 <svg
                                     v-else-if="
-                                        (props.emergency.status === MissionStatus.Created || props.emergency.status === MissionStatus.Received || props.emergency.status === MissionStatus.InProgress)
+                                        isActiveMissionStatus(props.emergency.status)
                                     "
                                     class="size-3"
                                     aria-hidden="true"
@@ -552,6 +552,11 @@ async function addTextToClipboard(text: string | null | undefined) {
         <ChatTranscriptModal
             v-if="showChatTranscriptModal && props.emergency.id"
             :emergency-id="props.emergency.id"
+            :client="{
+                id: props.emergency.clientId,
+                rsiHandle: props.emergency.clientRsiHandle,
+                discordId: props.emergency.clientDiscordId,
+            }"
             :responding-team="props.emergency.respondingTeam?.allMembers ?? []"
             @close="showChatTranscriptModal = false"
         />
