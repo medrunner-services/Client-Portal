@@ -1,6 +1,6 @@
 import type { HttpModels } from "@medrunner/api-sdk";
 import type { ChatLabels, ChatMessageRow } from "@medrunner/portal-shared-components";
-import { Class, ConversationEventKind, createHubSession } from "@medrunner/api-sdk";
+import { ConversationEventKind, createHubSession } from "@medrunner/api-sdk";
 import { conversationEventPresentation, useChatConversation } from "@medrunner/portal-shared-components";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
@@ -18,8 +18,8 @@ export const isClientConversationEvent = (kind: number | null | undefined): bool
 export function normalizedMessage(message: HttpModels.ChatMessage) {
     return { ...message, id: requireBody(message.id), created: requireBody(message.created), contents: message.contents ?? "", emergencyId: requireBody(message.emergencyId) };
 }
-export function messageRow(message: HttpModels.ChatMessage & { local?: boolean; error?: boolean; sendError?: string }): ChatMessageRow {
-    return { kind: "message", id: message.id || `local:${message.created?.getTime()}`, created: message.created ?? 0, senderId: message.senderId ?? "", author: message.senderRsiHandle ?? "", staff: message.senderClass !== Class.None, contents: message.contents ?? "", edited: !!message.edited, updated: message.updated ?? undefined, deleted: !!message.deleted, pinned: !!message.pinnedAt, local: !!message.local, error: !!message.error, sendError: message.sendError, reply: message.replyPreview?.id
+export function messageRow(message: HttpModels.ChatMessage & { local?: boolean; error?: boolean; sendError?: string }, clientId: string | null | undefined): ChatMessageRow {
+    return { kind: "message", id: message.id || `local:${message.created?.getTime()}`, created: message.created ?? 0, senderId: message.senderId ?? "", author: message.senderRsiHandle ?? "", staff: !clientId || message.senderId !== clientId, contents: message.contents ?? "", edited: !!message.edited, updated: message.updated ?? undefined, deleted: !!message.deleted, pinned: !!message.pinnedAt, local: !!message.local, error: !!message.error, sendError: message.sendError, reply: message.replyPreview?.id
         ? { id: message.replyPreview.id, author: message.replyPreview.senderRsiHandle, contents: message.replyPreview.contents, deleted: !!message.replyPreview.deleted }
         : undefined };
 }

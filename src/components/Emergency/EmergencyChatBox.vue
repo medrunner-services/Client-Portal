@@ -516,6 +516,11 @@ async function replyMessage(id: string, author: string) {
                             :messages="emergencyStore.trackedEmergencyMessages"
                             :emergency-members="emergencyStore.trackedEmergency.respondingTeam?.allMembers ?? []"
                             :user="userStore.user"
+                            :client="{
+                                id: emergencyStore.trackedEmergency.clientId,
+                                rsiHandle: emergencyStore.trackedEmergency.clientRsiHandle,
+                                discordId: emergencyStore.trackedEmergency.clientDiscordId,
+                            }"
                             :is-popup-window="fillsWindow"
                             :is-delete-pending="(id) => deletingIds.has(id) || (sending && editingMessageId === id)"
                             @retry-message="retryMessage"

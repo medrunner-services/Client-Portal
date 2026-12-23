@@ -552,6 +552,11 @@ async function addTextToClipboard(text: string | null | undefined) {
         <ChatTranscriptModal
             v-if="showChatTranscriptModal && props.emergency.id"
             :emergency-id="props.emergency.id"
+            :client="{
+                id: props.emergency.clientId,
+                rsiHandle: props.emergency.clientRsiHandle,
+                discordId: props.emergency.clientDiscordId,
+            }"
             :responding-team="props.emergency.respondingTeam?.allMembers ?? []"
             @close="showChatTranscriptModal = false"
         />
