@@ -23,8 +23,8 @@ const props = withDefaults(defineProps<Props>(), {
     iconPosition: "right",
     submit: false,
     disabled: false,
-    outlineBorderColor: "border-primary-600 dark:border-red-700",
-    outlineTextColor: "text-primary-600 dark:text-red-700",
+    outlineBorderColor: "border-primary-600 dark:border-primary-200",
+    outlineTextColor: "text-primary-600 dark:text-primary-200",
     outlineHoverColor: "hover:bg-gray-50 dark:hover:bg-gray-800",
     textSize: "text-sm",
     paddingClass: "p-2.5 sm:px-5",
@@ -64,7 +64,7 @@ const { t } = useI18n();
                     class="mr-3 inline size-4 animate-spin"
                     :class="{
                         'text-white': props.type === 'primary',
-                        'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                        'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                         'text-gray-800 dark:text-white': props.type === 'secondary',
                     }"
                     viewBox="0 0 100 101"
@@ -89,7 +89,7 @@ const { t } = useI18n();
                         class="size-3.5"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         aria-hidden="true"
@@ -111,7 +111,7 @@ const { t } = useI18n();
                         class="size-3.5"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         xmlns="http://www.w3.org/2000/svg"
@@ -128,7 +128,7 @@ const { t } = useI18n();
                         class="size-5"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         xmlns="http://www.w3.org/2000/svg"
@@ -147,7 +147,7 @@ const { t } = useI18n();
                         class="size-4"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         aria-hidden="true"
@@ -163,7 +163,7 @@ const { t } = useI18n();
                         class="size-4"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         aria-hidden="true"
@@ -185,7 +185,7 @@ const { t } = useI18n();
                         class="size-4"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         aria-hidden="true"
@@ -201,7 +201,7 @@ const { t } = useI18n();
                         class="size-4"
                         :class="{
                             'text-white': props.type === 'primary',
-                            'text-primary-600 dark:text-primary-400': props.type === 'outline-solid',
+                            'text-primary-600 dark:text-primary-200': props.type === 'outline-solid',
                             'text-gray-800 dark:text-white': props.type === 'secondary',
                         }"
                         aria-hidden="true"

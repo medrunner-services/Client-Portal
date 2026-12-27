@@ -1,4 +1,4 @@
-import type { PublicOrgSettings } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
@@ -12,7 +12,7 @@ export const useLogicStore = defineStore("logic", () => {
     const isDiscordOpenWeb = ref(false);
     const isDebugLoggerEnabled = ref(false);
     const showNotificationPermissionModal = ref(false);
-    const medrunnerSettings = ref<PublicOrgSettings>();
+    const medrunnerSettings = ref<HttpModels.PublicSettings>();
     const isMOTDBannerVisible = ref(true);
     const currentWSState = ref(WSState.HEALTHY);
     const wsManualReconnect = ref(false);

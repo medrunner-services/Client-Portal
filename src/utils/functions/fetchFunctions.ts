@@ -1,8 +1,8 @@
-import type { PaginatedResponse } from "@medrunner/api-client";
+import type { Page } from "@/utils/functions/apiResponseFunctions";
 import { normalizePaginationToken, normalizeTotalCount } from "@/utils/functions/apiResponseFunctions.ts";
 
 export async function fetchAllPaginatedResponse<T, Args extends unknown[]>(
-    fetchFunction: (limit: number, token?: string, ...args: Args) => Promise<PaginatedResponse<T>>,
+    fetchFunction: (limit: number, token?: string, ...args: Args) => Promise<Page<T>>,
     ...args: Args
 ): Promise<{ data: T[]; totalCount: number }> {
     const results: T[] = [];

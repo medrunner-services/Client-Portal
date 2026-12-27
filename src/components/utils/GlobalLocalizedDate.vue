@@ -4,7 +4,7 @@ import { computed } from "vue";
 import { timestampToDate, timestampToFullDate, timestampToFullDateTimeZone, timestampToHours } from "@/utils/functions/dateTimeFunctions";
 
 const props = defineProps<{
-    date: string | number;
+    date: Date | string | number | null | undefined;
     format: "toHours" | "toDate" | "toFullDate";
 }>();
 

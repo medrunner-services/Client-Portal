@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import autosize from "autosize";
-import { computed, onMounted, onUpdated, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref } from "vue";
 import GlobalTooltip from "@/components/utils/GlobalTooltip.vue";
 
 export interface Props {
     disabled?: boolean;
     required?: boolean;
     label?: string;
+    inputLabel?: string;
     placeholder?: string;
     value?: string;
     helper?: string;
@@ -29,13 +30,33 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits(["update:modelValue"]);
 
-const textAreaRef = ref<HTMLDivElement | null>(null);
+const textAreaRef = ref<HTMLTextAreaElement | null>(null);
 defineExpose({ focus: () => textAreaRef.value?.focus() });
 
+let resizeObserver: ResizeObserver | undefined;
 onMounted(() => {
     if (props.autoGrow && textAreaRef.value) {
         autosize(textAreaRef.value);
+        if (typeof ResizeObserver !== "undefined") {
+            let width = -1;
+            resizeObserver = new ResizeObserver(([entry]) => {
+                if (entry.contentRect.width === width || !textAreaRef.value)
+                    return;
+                width = entry.contentRect.width;
+                textAreaRef.value.ownerDocument.defaultView?.requestAnimationFrame(() => {
+                    if (textAreaRef.value)
+                        autosize.update(textAreaRef.value);
+                });
+            });
+            resizeObserver.observe(textAreaRef.value);
+        }
     }
+});
+
+onBeforeUnmount(() => {
+    resizeObserver?.disconnect();
+    if (props.autoGrow && textAreaRef.value)
+        autosize.destroy(textAreaRef.value);
 });
 
 onUpdated(() => {
@@ -105,6 +126,7 @@ const selectInputClasses = computed(() => {
         <textarea
             ref="textAreaRef"
             v-model="value"
+            :aria-label="props.inputLabel ?? props.label"
             class="
                 w-full border bg-gray-50 p-2.5 text-sm text-gray-900 placeholder-gray-400
                 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400

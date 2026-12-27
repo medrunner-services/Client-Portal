@@ -1,72 +1,34 @@
-import type { Person, Responder } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+import { legacyHtmlMentions } from "@medrunner/portal-shared-components";
 import DOMPurify from "dompurify";
 import MarkdownIt from "markdown-it";
 import { i18n } from "@/i18n.ts";
-
 import { useLogicStore } from "@/stores/logicStore.ts";
+import { discordNotification } from "@/utils/discordReferences";
+
 import { presentFailure, runtimeFailure } from "@/utils/errorDiagnostics";
 import { timestampToFullDateTimeZone, toUserDateString } from "@/utils/functions/dateTimeFunctions.ts";
+import { recoverSessionFailure } from "@/utils/sessionRecovery";
 
-const discordTagRegex = /@\d+/g;
-const wrappedDiscordTagRegex = /<@(\d+)>/g;
 const httpProtocolRegex = /^https?/;
 const newLineCharacterRegex = /\\n/g;
 const hammerTimeRegex = /<t:(\d+):([A-Za-z])>/g;
-const regularExpressionSyntaxRegex = /[.*+?^${}()|[\]\\]/g;
-const htmlMetacharacterRegex = /[&<>"']/g;
-const htmlEntities = {
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    "\"": "&quot;",
-    "'": "&#39;",
-} as const;
-
-/** Escapes user-controlled text before interpolating it into a regular-expression pattern. */
-function escapeRegularExpression(value: string): string {
-    return value.replace(regularExpressionSyntaxRegex, match => `\\${match}`);
-}
-
-/** Escapes a display value before appending it to HTML rendered with `v-html`. */
-function escapeHtml(value: string): string {
-    return value.replace(htmlMetacharacterRegex, match => htmlEntities[match as keyof typeof htmlEntities]);
-}
-
-export function replaceAtMentions(message: string, senderId: string, html: boolean, members: Responder[], user: Person): string {
-    const memberIdToNameMap: any = {};
-    members.forEach((member) => {
-        memberIdToNameMap[member.discordId] = member.rsiHandle;
+export function replaceAtMentions(message: string | null | undefined, senderId: string | null | undefined, html: boolean, members: HttpModels.Responder[] | null | undefined, user: HttpModels.Person): string {
+    message ??= "";
+    const memberIdToNameMap: Record<string, string> = {};
+    members?.forEach((member) => {
+        if (member.discordId && member.rsiHandle)
+            memberIdToNameMap[member.discordId] = member.rsiHandle;
     });
 
     if (html) {
-        let replacedMessage = message;
-
-        if (user.rsiHandle) {
-            const highlightedMention = `<span class=" p-1 font-medium ${senderId === user.id ? "bg-white/30" : "bg-gray-500/20 dark:bg-gray-400/20"} rounded-lg">@${escapeHtml(user.rsiHandle)}</span>`;
-
-            replacedMessage = replacedMessage.replace(
-                new RegExp(`@${escapeRegularExpression(user.rsiHandle)}`, "g"),
-                () => highlightedMention,
-            ).replace(
-                new RegExp(`@${user.discordId}`, "g"),
-                () => highlightedMention,
-            );
-        }
-
-        return replacedMessage.replace(discordTagRegex, (match) => {
-            const memberId = match.substring(1);
-            return memberIdToNameMap[memberId] ? `@${escapeHtml(memberIdToNameMap[memberId])}` : match;
-        });
+        return legacyHtmlMentions(message, senderId, user, memberIdToNameMap);
     }
     else {
-        const replacedMessage = user.rsiHandle
-            ? message.replace(new RegExp(`<@${user.discordId}>`, "g"), () => `@${user.rsiHandle}`)
-            : message;
-
-        return replacedMessage.replace(wrappedDiscordTagRegex, (match, memberId) => {
-            return memberIdToNameMap[memberId] ? `@${memberIdToNameMap[memberId]}` : match;
-        });
+        if (user.discordId && user.rsiHandle)
+            memberIdToNameMap[user.discordId] = user.rsiHandle;
+        return discordNotification(message, memberIdToNameMap);
     }
 }
 
@@ -74,7 +36,7 @@ export function replaceAtMentions(message: string, senderId: string, html: boole
 export function errorString(error: unknown, customMessage?: string): string {
     const { t } = i18n.global;
     const response = typeof error === "object" && error !== null ? error as Record<string, unknown> : undefined;
-    const errorCode = typeof error === "number" ? error : typeof response?.statusCode === "number" ? response.statusCode : undefined;
+    const errorCode = typeof error === "number" ? error : typeof response?.status === "number" ? response.status : undefined;
     const problem = typeof response?.problemDetails === "object" && response.problemDetails !== null ? response.problemDetails as Record<string, unknown> : undefined;
     const problemTitle = typeof problem?.title === "string" ? problem.title.trim() : undefined;
 
@@ -105,6 +67,8 @@ export function errorString(error: unknown, customMessage?: string): string {
 
 /** Keeps the diagnostic reference separate from the selected translated message. */
 export function errorPresentation(error: unknown, customMessage?: string): ErrorPresentation {
+    if (recoverSessionFailure(error))
+        return "";
     return presentFailure(error, errorString(error, customMessage));
 }
 
@@ -115,7 +79,8 @@ export function showRuntimeFailure(error: unknown, customMessage?: string): void
         runtimeFailure.value = presentation;
 }
 
-export function parseMarkdown(text: string) {
+export function parseMarkdown(text: string | null | undefined) {
+    text ??= "";
     const logicStore = useLogicStore();
 
     const mdIt = MarkdownIt({

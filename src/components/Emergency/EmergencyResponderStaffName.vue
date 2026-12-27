@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import type { Level } from "@medrunner/api-client";
 import { useI18n } from "vue-i18n";
 import GlobalTooltip from "@/components/utils/GlobalTooltip.vue";
 
 export interface Props {
     name?: string;
-    level?: Level;
+    level?: number | null;
 }
 
 const props = defineProps<Props>();

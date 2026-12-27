@@ -5,7 +5,8 @@ restartWebsocket lifecycle before navigating. That lifecycle invalidates and
 awaits the active token provider before starting the connection; it does not
 write token-expiry storage or exchange tokens itself. Concurrent reconnects share
 one promise. Cookie and externally supplied provider modes keep their own renewal
-behavior. No shared API-client release is needed: tokenManager is already public.
+behavior through the shared SDK cookieSession provider. HTTP, the typed emergency
+session and browser presence use the same provider.
 
 If renewal fails, the link form retains its successful-link state, explains the
 failure and retries only renewal. Sign-out remains available for reauthentication.

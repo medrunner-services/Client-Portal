@@ -21,6 +21,7 @@ jobs:
       contents: read
       packages: read
     with:
+      node-version: 26.x
       package-manager: pnpm
       private-packages: false
       lint-script: check

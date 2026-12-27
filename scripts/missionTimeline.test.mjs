@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { DateOnly } from "@medrunner/api-sdk";
 import * as dates from "date-fns";
 import ts from "typescript";
 import { it } from "vitest";
@@ -19,7 +20,7 @@ it("presets populate dates, Custom retains them, edits apply, and Clear requests
         { date: "2020-01-01", client: 2, responder: 2, dispatch: 0, other: 0 },
         { date: "2020-01-02", client: 0, responder: 0, dispatch: 0, other: 0 },
         { date: "2020-01-03", client: 1, responder: 0, dispatch: 1, other: 0 },
-    ];
+    ].map(day => ({ ...day, date: DateOnly.parse(day.date) }));
     const state = {
         ...dates,
         Date,

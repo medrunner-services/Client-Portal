@@ -1,19 +1,22 @@
 import { apm } from "@elastic/apm-rum";
 import { ApmVuePlugin } from "@elastic/apm-rum-vue";
 import { createPinia } from "pinia";
-
 import { createApp } from "vue";
 import { LocalStorageItems } from "@/@types/types.ts";
+
 import { i18n } from "@/i18n";
-
 import { useUserStore } from "@/stores/userStore.ts";
-import { configureFrontendDiagnostics, installDiagnosticHandling, showBootstrapFailure } from "@/utils/errorDiagnostics";
-import { isSessionRejected } from "@/utils/functions/sessionFunctions.ts";
-import { initializeApp } from "@/utils/initializeApp";
-import { initializeApi, initializeWebsocket } from "@/utils/medrunnerClient";
-import App from "./App.vue";
+import { installDiscordReferences } from "@/utils/discordReferences";
 
+import { configureFrontendDiagnostics, installDiagnosticHandling, showBootstrapFailure } from "@/utils/errorDiagnostics";
+import { clearSessionExpirations, hasUsableSession } from "@/utils/functions/sessionFunctions.ts";
+import { initializeWithRecovery } from "@/utils/initializationRecovery";
+import { initializeApi } from "@/utils/medrunnerClient";
+import { installSessionRecovery, recoverSessionFailure } from "@/utils/sessionRecovery";
+import App from "./App.vue";
 import router from "./router";
+
+import "@medrunner/portal-shared-components/styles.css";
 import "./assets/main.css";
 
 configureFrontendDiagnostics({
@@ -42,15 +45,15 @@ function bootstrapFailure(error: unknown) {
 }
 
 const app = createApp(App);
-installDiagnosticHandling(app, () => i18n.global.t("error_generic"), bootstrapFailure);
+installDiagnosticHandling(app, () => i18n.global.t("error_generic"), bootstrapFailure, recoverSessionFailure);
 const loader = document.getElementById("loader");
 const appVersion = __APP_VERSION__;
 
 await (async () => {
     let apiInitialized = false;
-    const refreshTokenExpiration = localStorage.getItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION) ?? undefined;
+    const refreshTokenExpiration = localStorage.getItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
 
-    if (refreshTokenExpiration && new Date(refreshTokenExpiration).getTime() > Date.now()) {
+    if (hasUsableSession(refreshTokenExpiration)) {
         try {
             initializeApi();
             apiInitialized = true;
@@ -59,30 +62,22 @@ await (async () => {
             bootstrapFailure(error);
             return;
         }
-
-        try {
-            await initializeWebsocket();
-        }
-        catch (error) {
-            // A rejected session is resolved quietly by initializeApp; only report other failures.
-            if (!isSessionRejected(error)) {
-                const { presentFailure, runtimeFailure } = await import("@/utils/errorDiagnostics");
-                const failure = presentFailure(error, i18n.global.t("error_generic"));
-                if (failure && typeof failure !== "string")
-                    runtimeFailure.value = failure;
-            }
-        }
+    }
+    else {
+        clearSessionExpirations();
     }
 
     app.use(createPinia());
+    installSessionRecovery(router);
 
-    await initializeApp(apiInitialized);
+    await initializeWithRecovery(apiInitialized);
 
     const userStore = useUserStore();
     const isApmEnabled = import.meta.env.VITE_ENABLE_APM === "true" && userStore.isAuthenticated && userStore.syncedSettings.globalAnalytics;
 
     app.use(router);
     app.use(i18n);
+    installDiscordReferences(app);
     app.use(ApmVuePlugin, {
         router,
         captureErrors: false,

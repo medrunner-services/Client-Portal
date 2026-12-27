@@ -259,8 +259,8 @@ function generateChartData(days: DailyMissionCounts[]): number[] {
                 }
             }
 
-            if (parseISO(day.date) >= periodDates.value[i] && parseISO(day.date) < periodEnd) {
-                graphData[i] += day.client;
+            if (parseISO(day.date?.toString() ?? "") >= periodDates.value[i] && parseISO(day.date?.toString() ?? "") < periodEnd) {
+                graphData[i] += day.client ?? 0;
                 break;
             }
         }
@@ -281,12 +281,12 @@ async function fetchMissions() {
         if (request !== missionRequest)
             return;
 
-        startDate.value = parseISO(startDateSelector.value || days[0]?.date || format(new Date(), "yyyy-MM-dd"));
-        endDate.value = parseISO(endDateSelector.value || days.at(-1)?.date || format(new Date(), "yyyy-MM-dd"));
+        startDate.value = parseISO(startDateSelector.value || days[0]?.date?.toString() || format(new Date(), "yyyy-MM-dd"));
+        endDate.value = parseISO(endDateSelector.value || days.at(-1)?.date?.toString() || format(new Date(), "yyyy-MM-dd"));
 
         generatePeriodDates();
         generateDateLabels();
-        totalNumberOfEmergencies.value = days.reduce((total, day) => total + day.client + day.responder + day.dispatch + day.other, 0);
+        totalNumberOfEmergencies.value = days.reduce((total, day) => total + (day.client ?? 0) + (day.responder ?? 0) + (day.dispatch ?? 0) + (day.other ?? 0), 0);
         emergenciesPerPeriod.value = generateChartData(days);
     }
     catch (error: any) {

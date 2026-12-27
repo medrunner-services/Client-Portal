@@ -13,7 +13,7 @@ flowchart TD
 ```
 
 Use `ErrorPresentation` for inline, loading, modal, store, and alert error state.
-Keep the original failure when choosing a custom translation; passing only `statusCode`, `errorMessage`, or a new error discards the request identity.
+Keep the original failure when choosing a custom translation; passing only `status`, a message, or a new error discards the request identity.
 
 ```ts
 const error = ref<ErrorPresentation>("");
@@ -44,9 +44,9 @@ Labels and feedback are localized in all supported locales.
 
 ## Verification and release
 
-This branch targets `@medrunner/api-client` 0.7.0-dev.3 and works against legacy and normalized API failures.
-The version must be published and the registry lock regenerated before a frozen CI installation can consume the dependency update.
-The coordination manifest records this release gate separately from source, type, production-build, and browser evidence.
+The portal pins `@medrunner/api-sdk@3.0.0-dev.1`. `ApiFailure` supplies `kind`,
+`status`, `problemDetails` and request/trace identity. SDK contract errors and
+cancellations use the same classification boundary. See [SDK integration](api-sdk.md).
 
 Run the portal's normal test, type-check, and build scripts.
 For isolated browser checks, serve `scripts/diagnostics-smoke.html` with Vite on port 5274 and run the infra repository's `scripts/error-diagnostics.e2e.mjs` against its loopback `ErrorDiagnosticsProbe`.

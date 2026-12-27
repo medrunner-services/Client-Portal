@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { Emergency } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 
 import type { HistoryFilterStatus, WebSocketMessage } from "@/@types/types.ts";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
+import { HistoryPresenceFilter } from "@medrunner/portal-shared-components";
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { AlertColors, LocalStorageItems } from "@/@types/types.ts";
@@ -21,7 +22,7 @@ import { useEmergencyStore } from "@/stores/emergencyStore";
 import { useUserStore } from "@/stores/userStore";
 import { normalizePaginationToken, normalizeTotalCount } from "@/utils/functions/apiResponseFunctions.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
-import { ws } from "@/utils/medrunnerClient";
+import { subscribeEmergency } from "@/utils/medrunnerClient";
 import { subscribeToEmergencyEvents } from "@/utils/websocket/emergencySubscription.ts";
 
 const userStore = useUserStore();
@@ -32,22 +33,18 @@ const currentBreakpoint = useBreakpoint();
 
 const parentRowsDiv = ref<HTMLDivElement | null>(null);
 
-const activePage = ref<Emergency[]>([]);
+const activePage = ref<HttpModels.Emergency[]>([]);
 const pageSize = ref(Number.parseInt(localStorage.getItem(LocalStorageItems.SELECTED_PAGE_SIZE) ?? "10") ?? 10);
 const page = ref(0);
 const totalFetchedEmergencies = ref(0);
 const paginationToken = ref<string | undefined>();
 
-const loadedHistory = ref<Emergency[]>([]);
+const loadedHistory = ref<HttpModels.Emergency[]>([]);
 const errorLoadingHistory = ref<ErrorPresentation>("");
 const loaded = ref(false);
 
 const ascendingOrder = ref(false);
 const presenceFilters = ref<{ aar?: boolean; feedback?: boolean }>({});
-const presenceControls = [
-    { key: "aar", label: "history_hasAar" },
-    { key: "feedback", label: "history_hasFeedback" },
-] as const;
 const showStatusFilter = ref(false);
 const statusFilterRef = useTemplateRef("statusFilterRef");
 const filteredStatuses = ref<HistoryFilterStatus[]>([]);
@@ -98,7 +95,7 @@ async function handleEmergencyUpdate(message: WebSocketMessage): Promise<void> {
 }
 
 onMounted(async () => {
-    unsubscribeEmergencyEvents = subscribeToEmergencyEvents(ws, {
+    unsubscribeEmergencyEvents = subscribeToEmergencyEvents(subscribeEmergency, {
         onCreate: handleEmergencyCreate,
         onUpdate: handleEmergencyUpdate,
     });
@@ -333,33 +330,18 @@ const hasFilters = computed(() => {
                             "
                         >
                             {{ t("history_emergencyName") }}
-                            <details class="relative ml-2 inline-block normal-case">
-                                <summary class="cursor-pointer" :aria-label="t('history_filters')">
-                                    {{ t("history_filters") }}
-                                </summary>
-                                <div
-                                    class="
-                                        absolute top-full left-0 z-50 w-64 space-y-3 rounded-lg border border-gray-200 bg-gray-50 p-3 shadow-md
-                                        dark:border-gray-700 dark:bg-gray-800
-                                    "
-                                >
-                                    <label v-for="control in presenceControls" :key="control.key" class="block">
-                                        {{ t(control.label) }}
-                                        <select
-                                            v-model="presenceFilters[control.key]" class="
-                                                block w-full rounded-sm text-gray-900
-                                                dark:bg-gray-700 dark:text-white
-                                            " @change="reloadHistory()"
-                                        >
-                                            <option :value="undefined">{{ t("history_presenceAny") }}</option>
-                                            <option :value="true">{{ t("history_presencePresent") }}</option>
-                                            <option :value="false">{{ t("history_presenceMissing") }}</option>
-                                        </select>
-                                    </label>
-                                    <HistoryDateFilter :current-start="filterStartDate" :current-end="filterEndDate" @update-filter="updateDateFilter" />
-                                    <HistoryStatusFilter :current-status="filteredStatuses" @update-filter="updateStatusFilter" />
-                                </div>
-                            </details>
+                            <HistoryPresenceFilter
+                                v-model="presenceFilters"
+                                :labels="{
+                                    filters: t('history_filters'),
+                                    aar: t('history_hasAar'),
+                                    feedback: t('history_hasFeedback'),
+                                    any: t('history_presenceAny'),
+                                    present: t('history_presencePresent'),
+                                    missing: t('history_presenceMissing'),
+                                }"
+                                @change="reloadHistory()"
+                            />
                         </div>
                         <div
                             class="
@@ -468,7 +450,7 @@ const hasFilters = computed(() => {
                         <GlobalErrorText :text="errorLoadingHistory" />
                     </div>
                     <div v-else-if="loaded && activePage.length > 0" ref="parentRowsDiv">
-                        <HistoryTableRow v-for="emergency in activePage" :key="emergency.id" :emergency="emergency" :parent-div="parentRowsDiv" />
+                        <HistoryTableRow v-for="emergency in activePage" :key="emergency.id ?? undefined" :emergency="emergency" :parent-div="parentRowsDiv" />
                     </div>
                     <div v-else-if="loaded && activePage.length === 0" class="flex h-[14.063rem] w-full items-center justify-center">
                         <p>{{ t("home_noEmergencies") }}</p>

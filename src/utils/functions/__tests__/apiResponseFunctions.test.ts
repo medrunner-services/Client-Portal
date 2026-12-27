@@ -1,4 +1,3 @@
-import type { ApiResponse } from "@medrunner/api-client";
 import { expect, it } from "vitest";
 
 const apiResponseFunctions = await import(new URL("../apiResponseFunctions.ts", import.meta.url).href)
@@ -38,24 +37,9 @@ it("preserves a pagination token", () => {
     expect(apiResponseFunctions?.normalizePaginationToken("next-page")).toBe("next-page");
 });
 
-it("returns present data from a successful API response", () => {
-    const response: ApiResponse<number> = { success: true, data: 0 };
-
-    expect(apiResponseFunctions?.requireResponseData(response)).toBe(0);
+it("returns present SDK bodies including a zero primitive", () => {
+    expect(apiResponseFunctions?.requireBody(0)).toBe(0);
 });
-
-it("throws the original API response when required data is absent", () => {
-    const response: ApiResponse<string> = { success: true, statusCode: 200 };
-
-    expect(() => apiResponseFunctions?.requireResponseData(response)).toThrow();
-
-    try {
-        apiResponseFunctions?.requireResponseData(response);
-    }
-    catch (error: unknown) {
-        expect(error).toBe(response);
-        return;
-    }
-
-    throw new Error("Expected the original API response to be thrown");
+it("rejects a missing body rather than manufacturing a model", () => {
+    expect(() => apiResponseFunctions?.requireBody(undefined)).toThrow(TypeError);
 });

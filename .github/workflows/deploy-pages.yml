@@ -52,10 +52,11 @@ jobs:
         with:
           ref: ${{ inputs.source_ref || (inputs.environment == 'production' && 'release/stable' || 'main') }}
           fetch-depth: 0
+          submodules: recursive
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.x
+          node-version: 26.x
           package-manager-cache: false
       - name: Freeze source and select target configuration
         id: source
@@ -111,12 +112,11 @@ jobs:
           "VITE_API_URL": "API_URL",
           "VITE_CALLBACK_URL": "CALLBACK_URL",
           "VITE_DISCORD_CLIENT_ID": "DISCORD_CLIENT_ID",
-          "VITE_DISCORD_SERVER_ID": "DISCORD_SERVER_ID",
           "VITE_ENABLE_APM": "ENABLE_APM",
           "VITE_APM_SERVER_URL": "APM_SERVER_URL",
           "VITE_POSTHOG_TOKEN": "POSTHOG_TOKEN"
         }
-      required-public-env: '["VITE_API_URL","VITE_CALLBACK_URL","VITE_DISCORD_CLIENT_ID","VITE_DISCORD_SERVER_ID"]'
+      required-public-env: '["VITE_API_URL","VITE_CALLBACK_URL","VITE_DISCORD_CLIENT_ID"]'
 
   report:
     needs: [prepare, deploy]
@@ -127,7 +127,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v7
         with:
-          node-version: 24.x
+          node-version: 26.x
           package-manager-cache: false
       - name: Notify Medrunner API
         if: needs.deploy.result == 'success'
@@ -142,6 +142,11 @@ jobs:
           VERSION: ${{ needs.deploy.outputs.version }}
         run: |
           node --input-type=module <<'NODE'
+          function fail(message) {
+            console.log('::warning::' + message);
+            throw new Error(message);
+          }
+
           async function notify() {
             const credential = process.env.AUTOMATION_DEPLOY || (
               process.env.IS_PRODUCTION === 'true'
@@ -153,8 +158,13 @@ jobs:
               return;
             }
 
-            const url = new URL('/automation/deploy', process.env.API_URL);
-            if (url.protocol !== 'https:') throw new Error('Notification API must use HTTPS');
+            let url;
+            try {
+              url = new URL('/automation/deploy', process.env.API_URL);
+            } catch {
+              fail('API notification failed: API_URL must be a valid HTTPS URL');
+            }
+            if (url.protocol !== 'https:') fail('API notification failed: API_URL must use HTTPS');
             url.search = new URLSearchParams({
               secret: credential,
               client: '1',
@@ -170,10 +180,16 @@ jobs:
                 signal: AbortSignal.timeout(10000),
               });
             } catch {
-              throw new Error('API notification request failed');
+              fail('API notification request failed: connection error or 10-second timeout');
             }
 
-            if (!response.ok) throw new Error('API notification failed (HTTP ' + response.status + ')');
+            if (!response.ok) {
+              const hint = response.status === 401
+                ? ': ensure the selected AUTOMATION_DEPLOY secret matches the API Deployment__Secret'
+                : '';
+              fail('API notification failed (HTTP ' + response.status + ')' + hint);
+            }
+            console.log('::notice::API deployment notification accepted (HTTP ' + response.status + ')');
           }
 
           await notify();

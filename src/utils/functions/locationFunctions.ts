@@ -1,4 +1,4 @@
-import type { SpaceLocation } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 
 /** A stable location identifier and its human-readable tree path. */
 export interface LocationOption {
@@ -6,17 +6,17 @@ export interface LocationOption {
     label: string;
 }
 
-/** Location data shared by API responses, live events, and older emergencies. */
+/** HttpModels.Location data shared by API responses, live events, and older emergencies. */
 export interface EmergencyLocation {
     locationId?: string | null;
     locationTreeNames?: string[] | null;
-    system?: { name: string } | string | null;
+    system?: { name?: string | null } | string | null;
 }
 
 /** Prefer the recorded cascade so historical locations survive settings changes. */
 export function getEmergencyLocationNames(
     emergency: EmergencyLocation,
-    locations: SpaceLocation[],
+    locations: HttpModels.Location[],
 ): string[] {
     const recordedNames = emergency.locationTreeNames
         ?.filter(name => typeof name === "string" && name.trim())
@@ -31,7 +31,7 @@ export function getEmergencyLocationNames(
         : undefined;
 
     if (configuredPath?.length) {
-        return configuredPath.map(location => location.name);
+        return configuredPath.flatMap(location => location.name ? [location.name] : []);
     }
 
     const systemName = typeof emergency.system === "string"
@@ -47,10 +47,10 @@ export function getEmergencyLocationNames(
  * Disabled nodes prune their complete branch, and root nodes are excluded because
  * emergency persistence requires at least one location beneath the system root.
  */
-export function getSelectableAlertLocations(locations: SpaceLocation[]): LocationOption[] {
+export function getSelectableAlertLocations(locations: HttpModels.Location[]): LocationOption[] {
     const options: LocationOption[] = [];
 
-    const visit = (location: SpaceLocation, path: SpaceLocation[]): void => {
+    const visit = (location: HttpModels.Location, path: HttpModels.Location[]): void => {
         if (!location.enabled) {
             return;
         }
@@ -61,6 +61,7 @@ export function getSelectableAlertLocations(locations: SpaceLocation[]): Locatio
             currentPath.length >= 2
             && location.visibleForAlertSubmissions
             && location.alertLocation
+            && location.id
         ) {
             options.push({
                 id: location.id,
@@ -68,7 +69,7 @@ export function getSelectableAlertLocations(locations: SpaceLocation[]): Locatio
             });
         }
 
-        location.children.forEach(child => visit(child, currentPath));
+        location.children?.forEach(child => visit(child, currentPath));
     };
 
     locations.forEach(location => visit(location, []));
@@ -78,17 +79,17 @@ export function getSelectableAlertLocations(locations: SpaceLocation[]): Locatio
 
 /** Finds a location's complete path without applying current submission filters. */
 export function findLocationPath(
-    locations: SpaceLocation[],
+    locations: HttpModels.Location[],
     id: string,
-): SpaceLocation[] | undefined {
-    const visit = (location: SpaceLocation, path: SpaceLocation[]): SpaceLocation[] | undefined => {
+): HttpModels.Location[] | undefined {
+    const visit = (location: HttpModels.Location, path: HttpModels.Location[]): HttpModels.Location[] | undefined => {
         const currentPath = [...path, location];
 
         if (location.id === id) {
             return currentPath;
         }
 
-        for (const child of location.children) {
+        for (const child of location.children ?? []) {
             const foundPath = visit(child, currentPath);
 
             if (foundPath) {

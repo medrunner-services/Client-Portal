@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HistoryFilterStatus } from "@/@types/types.ts";
-import { MissionStatus } from "@medrunner/api-client";
+import { MissionStatus } from "@medrunner/api-sdk";
 import { onMounted } from "vue";
 import { useI18n } from "vue-i18n";
 import GlobalButton from "@/components/utils/GlobalButton.vue";
@@ -25,7 +25,7 @@ onMounted(() => {
 
 const { t } = useI18n();
 
-const availableStatus: HistoryFilterStatus[] = [MissionStatus.SUCCESS, MissionStatus.FAILED, MissionStatus.SERVER_ERROR, MissionStatus.ABORTED, MissionStatus.REFUSED, MissionStatus.NO_CONTACT, MissionStatus.CANCELED];
+const availableStatus: HistoryFilterStatus[] = [MissionStatus.Success, MissionStatus.Failed, MissionStatus.ServerError, MissionStatus.Aborted, MissionStatus.Refused, MissionStatus.NoContact, MissionStatus.Canceled];
 
 function toggleStatus(status: HistoryFilterStatus) {
     const index = selectedStatus.value.indexOf(status);

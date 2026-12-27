@@ -1,11 +1,11 @@
-import type { Deployment } from "@medrunner/api-client";
-import { ClientType } from "@medrunner/api-client";
+import type { DecodedHubModels } from "@medrunner/api-sdk";
+import { ClientType } from "@medrunner/api-sdk";
 
 import { useLogicStore } from "@/stores/logicStore.ts";
 
-export function deploymentCreate(newDeployment: Deployment) {
+export function deploymentCreate(newDeployment: DecodedHubModels.Deployment) {
     const logicStore = useLogicStore();
 
-    if (newDeployment.clientType === ClientType.CLIENT_PORTAL)
+    if (newDeployment.clientType === ClientType.ClientPortal)
         logicStore.showNewUpdateBanner = true;
 }

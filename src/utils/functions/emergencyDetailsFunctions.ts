@@ -1,3 +1,5 @@
+import type { HttpModels } from "@medrunner/api-sdk";
+
 export const emergencyDetailsMessageTitles = {
     1: "## Emergency details: Situation",
     2: "## Emergency details: Location",
@@ -10,14 +12,10 @@ export type EmergencyDetailsStep = 1 | 2 | 3 | 4;
 
 const legacyBundledSituationLocationMarker = "_The client type of location is:_";
 
-export interface EmergencyDetailsMessage {
-    senderId: string;
-    contents: string;
-}
-
+export type EmergencyDetailsMessage = Pick<HttpModels.ChatMessage, "senderId" | "contents">;
 export interface EmergencyDetailsHistoryPage {
     data: EmergencyDetailsMessage[];
-    paginationToken: string | null;
+    paginationToken?: string | null;
 }
 
 export interface EmergencyDetailsProgress {
@@ -43,20 +41,20 @@ export function createSkippedEmergencyDetailsMessage(): string {
  */
 export function getEmergencyDetailsProgress(
     messages: EmergencyDetailsMessage[],
-    clientId: string,
+    clientId: string | null | undefined,
 ): EmergencyDetailsProgress {
     const clientMessages = messages.filter(message => message.senderId === clientId);
     const hasLegacyBundledSituation = clientMessages.some(message =>
-        message.contents.startsWith(emergencyDetailsMessageTitles[1])
-        && message.contents.includes(legacyBundledSituationLocationMarker),
+        message.contents?.startsWith(emergencyDetailsMessageTitles[1])
+        && message.contents?.includes(legacyBundledSituationLocationMarker),
     );
     const completedSteps = ([1, 2, 3, 4] as EmergencyDetailsStep[])
         .filter(step =>
-            clientMessages.some(message => message.contents.startsWith(emergencyDetailsMessageTitles[step]))
+            clientMessages.some(message => message.contents?.startsWith(emergencyDetailsMessageTitles[step]))
             || (step === 2 && hasLegacyBundledSituation),
         );
     const skipped = completedSteps.length === 0
-        && clientMessages.some(message => message.contents.startsWith(emergencyDetailsMessageTitles.skipped));
+        && clientMessages.some(message => message.contents?.startsWith(emergencyDetailsMessageTitles.skipped));
 
     return {
         completedSteps,
@@ -72,7 +70,7 @@ export function canSendSkippedEmergencyDetailsMessage(progress: EmergencyDetails
 /** Loads the complete paginated conversation before restoring stepper state. */
 export async function loadEmergencyDetailsProgress(
     fetchPage: (paginationToken?: string) => Promise<EmergencyDetailsHistoryPage>,
-    clientId: string,
+    clientId: string | null | undefined,
 ): Promise<EmergencyDetailsProgress> {
     const messages: EmergencyDetailsMessage[] = [];
     const seenPaginationTokens = new Set<string>();

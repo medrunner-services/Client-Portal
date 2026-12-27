@@ -69,7 +69,7 @@ function uuid(): string {
 }
 
 export function isExpectedCancellation(error: unknown): boolean {
-    return record(error) && (error.failureKind === "cancelled" || error.name === "AbortError" || error.code === "ERR_CANCELED" || error.__v_isNavigationFailure === true);
+    return record(error) && (error.kind === "cancelled" || error.name === "AbortError" || error.code === "ERR_CANCELED" || error.__v_isNavigationFailure === true);
 }
 
 /** One identity per occurrence; a custom message never changes the failure's identity. */
@@ -92,11 +92,11 @@ export function presentFailure(error: unknown, message: string): ErrorPresentati
     const diagnostic: DiagnosticReference = { kind: "frontend", id: uuid() };
     if (raw)
         occurrences.set(raw, diagnostic);
-    const classification = raw?.failureKind === "transport"
+    const classification = raw?.kind === "transport"
         ? "transport"
-        : raw?.failureKind === "contract" || raw?.name === "ApiContractError"
+        : raw?.kind === "contract" || raw?.name === "ContractError"
             ? "contract"
-            : raw?.failureKind === "http" ? "http" : "frontend";
+            : raw?.kind === "http" ? "http" : "frontend";
     const entry: FrontendDiagnosticRecord = {
         id: diagnostic.id,
         classification,
@@ -132,13 +132,17 @@ export async function copyDiagnosticId(id: string): Promise<boolean> {
 }
 
 /** Registers before async initialization; the APM plugin's duplicate error capture is disabled. */
-export function installDiagnosticHandling(app: App, message: () => string, fatal?: (error: unknown) => void): void {
+export function installDiagnosticHandling(app: App, message: () => string, fatal?: (error: unknown) => void, recover?: (error: unknown) => boolean): void {
     const capture = (error: unknown) => {
+        if (recover?.(error))
+            return;
         const presentation = presentFailure(error, message());
         if (presentation)
             runtimeFailure.value = typeof presentation === "string" ? { message: presentation } : presentation;
     };
     app.config.errorHandler = (error, instance) => {
+        if (recover?.(error))
+            return;
         capture(error);
         if (!instance || instance.$parent === null)
             fatal?.(error);

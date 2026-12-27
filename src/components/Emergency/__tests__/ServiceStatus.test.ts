@@ -1,7 +1,7 @@
-import type { PublicOrgSettings } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
 
 import { readFileSync } from "node:fs";
-import { ServiceStatus } from "@medrunner/api-client";
+import { ServiceStatus } from "@medrunner/api-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createSSRApp } from "vue";
 import { createI18n } from "vue-i18n";
@@ -19,7 +19,7 @@ vi.mock("/images/StatusShield_yellow.svg", () => ({ default: "/images/StatusShie
 vi.mock("/images/StatusShield_orange.svg", () => ({ default: "/images/StatusShield_orange.svg" }));
 vi.mock("/images/StatusShield_red.svg", () => ({ default: "/images/StatusShield_red.svg" }));
 
-let settings: Pick<PublicOrgSettings, "emergenciesEnabled" | "status"> | undefined;
+let settings: Pick<HttpModels.PublicSettings, "emergenciesEnabled" | "status"> | undefined;
 
 const messages = JSON.parse(readFileSync(new URL("../../../locales/en-US.json", import.meta.url), "utf8")) as Record<string, string>;
 
@@ -42,11 +42,11 @@ async function renderStatus() {
 
 describe("disabled emergencies", () => {
     it.each([
-        ServiceStatus.UNKNOWN,
-        ServiceStatus.OPERATIONAL,
-        ServiceStatus.SLIGHTLY_DEGRADED,
-        ServiceStatus.HEAVILY_DEGRADED,
-        ServiceStatus.OFFLINE,
+        ServiceStatus.Unknown,
+        ServiceStatus.Operational,
+        ServiceStatus.SlightlyDegraded,
+        ServiceStatus.HeavilyDegraded,
+        ServiceStatus.Offline,
     ])("shows services down regardless of reported status %s", async (status) => {
         settings = { emergenciesEnabled: false, status };
 
@@ -61,11 +61,11 @@ describe("disabled emergencies", () => {
 
 describe("enabled emergencies", () => {
     it.each([
-        [ServiceStatus.UNKNOWN, "green", messages.home_statusAllOperational],
-        [ServiceStatus.OPERATIONAL, "green", messages.home_statusAllOperational],
-        [ServiceStatus.SLIGHTLY_DEGRADED, "yellow", messages.home_statusSlightlyDisrupted],
-        [ServiceStatus.HEAVILY_DEGRADED, "orange", messages.home_statusHeavilyDisrupted],
-        [ServiceStatus.OFFLINE, "red", messages.home_statusDown],
+        [ServiceStatus.Unknown, "green", messages.home_statusAllOperational],
+        [ServiceStatus.Operational, "green", messages.home_statusAllOperational],
+        [ServiceStatus.SlightlyDegraded, "yellow", messages.home_statusSlightlyDisrupted],
+        [ServiceStatus.HeavilyDegraded, "orange", messages.home_statusHeavilyDisrupted],
+        [ServiceStatus.Offline, "red", messages.home_statusDown],
     ] as const)("preserves the display for reported status %s", async (status, color, message) => {
         settings = { emergenciesEnabled: true, status };
 
@@ -83,7 +83,7 @@ it("renders before organization settings have loaded", async () => {
 });
 
 it("uses refreshed settings when emergencies are disabled and re-enabled", async () => {
-    settings = { emergenciesEnabled: true, status: ServiceStatus.UNKNOWN };
+    settings = { emergenciesEnabled: true, status: ServiceStatus.Unknown };
     expect(await renderStatus()).toContain(messages.home_statusAllOperational);
 
     settings = { ...settings, emergenciesEnabled: false };

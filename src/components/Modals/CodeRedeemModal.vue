@@ -76,9 +76,9 @@ async function redeemCode() {
     catch (error: any) {
         submittingNewCode.value = false;
 
-        if (error.statusCode === 404)
+        if (error.status === 404)
             errorRedeemingCode.value = errorPresentation(error, t("error_codeNotFound"));
-        else if (error.statusCode === 409)
+        else if (error.status === 409)
             errorRedeemingCode.value = errorPresentation(error, t("error_codeRedeemed"));
         else errorRedeemingCode.value = errorPresentation(error);
     }

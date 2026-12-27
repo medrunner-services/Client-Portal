@@ -1,19 +1,14 @@
 import { LocalStorageItems } from "@/@types/types.ts";
 
-/**
- * True when the API rejected the stored browser session itself (HTTP 401).
- *
- * The portal decides at startup whether a session exists from the refresh-token expiration in
- * localStorage, not from the HttpOnly cookies. When the server no longer accepts those cookies
- * (e.g. sessions invalidated by a backend migration or key rotation) every authenticated call,
- * the SignalR negotiate and the `/auth/exchange` renewal all fail with 401. That is an ordinary
- * signed-out state, not an initialization fault, and must not surface as an error banner.
- *
- * Works for the SDK's response objects and `ApiFailureError` as well as SignalR's `HttpError`,
- * which all expose `statusCode`.
- */
+/** Classify rejected sessions at authenticated boundaries, including legacy exchange responses. */
 export function isSessionRejected(error: unknown): boolean {
-    return typeof error === "object" && error !== null && (error as { statusCode?: unknown }).statusCode === 401;
+    if (typeof error !== "object" || error === null)
+        return false;
+    if ("kind" in error && error.kind !== "http")
+        return false;
+    const status = "status" in error ? error.status : "statusCode" in error ? error.statusCode : undefined;
+    return status === 401
+        || ((status === 400 || status === 404) && "operationId" in error && error.operationId === "Auth_ExchangeToken");
 }
 
 /**
@@ -26,4 +21,17 @@ export function isSessionRejected(error: unknown): boolean {
 export function clearSessionExpirations(): void {
     localStorage.removeItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION);
     localStorage.removeItem(LocalStorageItems.REFRESH_TOKEN_EXPIRATION);
+}
+
+/** Expiration metadata is only a hint to attempt session establishment. */
+export function hasUsableSession(expiration: string | null, now = Date.now()): boolean {
+    return expiration !== null && new Date(expiration).getTime() > now;
+}
+
+/** Acquisition failed temporarily; a still-valid lease is handled by the SDK before this boundary. */
+export function isSessionUnavailable(error: unknown): boolean {
+    if (typeof error !== "object" || error === null || !("operationId" in error) || error.operationId !== "Auth_ExchangeToken")
+        return false;
+    const failure = error as { kind?: string; status?: number };
+    return failure.kind === "transport" || failure.status === 408 || failure.status === 429 || (failure.status !== undefined && failure.status >= 500);
 }

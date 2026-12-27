@@ -1,5 +1,5 @@
-import type { CreateEmergencyRequest, SpaceLocation } from "@medrunner/api-client";
-import { ThreatLevel } from "@medrunner/api-client";
+import type { HttpModels } from "@medrunner/api-sdk";
+import { ThreatLevel } from "@medrunner/api-sdk";
 
 import { getSelectableAlertLocations } from "@/utils/functions/locationFunctions.ts";
 
@@ -17,9 +17,9 @@ export interface EmergencyRequestInput {
  * can be decided from the latest settings rather than from rendered option state.
  */
 export async function submitEmergencyRequest<T>(
-    locations: SpaceLocation[],
+    locations: HttpModels.Location[],
     input: EmergencyRequestInput,
-    createEmergency: (request: CreateEmergencyRequest) => Promise<T>,
+    createEmergency: (request: HttpModels.NewEmergencyRequest) => Promise<T>,
 ): Promise<T | undefined> {
     const isLocationCurrentlySelectable = getSelectableAlertLocations(locations)
         .some(option => option.id === input.locationId);
@@ -29,12 +29,12 @@ export async function submitEmergencyRequest<T>(
     }
 
     const threatLevel = Number(input.threatLevel);
-    if (threatLevel !== ThreatLevel.UNKNOWN && threatLevel !== ThreatLevel.LOW
-        && threatLevel !== ThreatLevel.MEDIUM && threatLevel !== ThreatLevel.HIGH) {
+    if (threatLevel !== ThreatLevel.Unknown && threatLevel !== ThreatLevel.Low
+        && threatLevel !== ThreatLevel.Medium && threatLevel !== ThreatLevel.High) {
         return undefined;
     }
 
-    const payload: CreateEmergencyRequest = {
+    const payload: HttpModels.NewEmergencyRequest = {
         locationId: input.locationId,
         threatLevel,
         rsiHandle: input.rsiHandle || null,

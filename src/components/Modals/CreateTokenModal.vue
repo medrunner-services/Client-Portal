@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 
-import { PersonType, TokenScope } from "@medrunner/api-client";
+import { PersonType, Scopes } from "@medrunner/api-sdk";
 import Multiselect from "@vueform/multiselect";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
@@ -24,7 +24,7 @@ const { t } = useI18n();
 
 const inputName = ref("");
 const inputDate = ref("");
-const inputScopes = ref<TokenScope[]>([]);
+const inputScopes = ref<string[]>([]);
 const inputRulesCheckbox = ref(false);
 
 const createdToken = ref("");
@@ -33,28 +33,28 @@ const submittingNewToken = ref(false);
 const isCopied = ref(false);
 
 const scopesOptions = computed(() => {
-    const tokenScopes = [
+    const tokenScopes: { label: string; options: { label: string; value: string }[] }[] = [
         {
             label: "Client Scopes",
             options: [
-                { label: getTokenScopeString(TokenScope.CLIENT_READ), value: TokenScope.CLIENT_READ },
-                { label: getTokenScopeString(TokenScope.CLIENT_WRITE), value: TokenScope.CLIENT_WRITE },
-                { label: getTokenScopeString(TokenScope.CLIENT_PROFILE_READ), value: TokenScope.CLIENT_PROFILE_READ },
-                { label: getTokenScopeString(TokenScope.CLIENT_PROFILE_WRITE), value: TokenScope.CLIENT_PROFILE_WRITE },
-                { label: getTokenScopeString(TokenScope.CLIENT_ORGSETTINGS_READ), value: TokenScope.CLIENT_ORGSETTINGS_READ },
+                { label: getTokenScopeString(Scopes.ClientRead), value: Scopes.ClientRead },
+                { label: getTokenScopeString(Scopes.ClientWrite), value: Scopes.ClientWrite },
+                { label: getTokenScopeString(Scopes.ProfileClientRead), value: Scopes.ProfileClientRead },
+                { label: getTokenScopeString(Scopes.ProfileClientWrite), value: Scopes.ProfileClientWrite },
+                { label: getTokenScopeString(Scopes.OrgSettingsClientRead), value: Scopes.OrgSettingsClientRead },
             ],
         },
     ];
 
-    if (userStore.user.personType === PersonType.STAFF) {
+    if (userStore.user.personType === PersonType.Staff) {
         tokenScopes.push({
             label: "Staff Scopes",
             options: [
-                { label: getTokenScopeString(TokenScope.STAFF_READ), value: TokenScope.STAFF_READ },
-                { label: getTokenScopeString(TokenScope.STAFF_WRITE), value: TokenScope.STAFF_WRITE },
-                { label: getTokenScopeString(TokenScope.STAFF_PROFILE_READ), value: TokenScope.STAFF_PROFILE_READ },
-                { label: getTokenScopeString(TokenScope.STAFF_PROFILE_WRITE), value: TokenScope.STAFF_PROFILE_WRITE },
-                { label: getTokenScopeString(TokenScope.STAFF_ORGSETTINGS_READ), value: TokenScope.STAFF_ORGSETTINGS_READ },
+                { label: getTokenScopeString(Scopes.StaffRead), value: Scopes.StaffRead },
+                { label: getTokenScopeString(Scopes.StaffWrite), value: Scopes.StaffWrite },
+                { label: getTokenScopeString(Scopes.ProfileStaffRead), value: Scopes.ProfileStaffRead },
+                { label: getTokenScopeString(Scopes.ProfileStaffWrite), value: Scopes.ProfileStaffWrite },
+                { label: getTokenScopeString(Scopes.OrgSettingsStaffRead), value: Scopes.OrgSettingsStaffRead },
             ],
         });
     }
@@ -109,9 +109,9 @@ async function createToken() {
     }
     catch (error: any) {
         submittingNewToken.value = false;
-        if (error.statusCode === 422)
+        if (error.status === 422)
             errorCreationToken.value = errorPresentation(error, t("error_maxApiTokens"));
-        else if (error.statusCode === 400)
+        else if (error.status === 400)
             errorCreationToken.value = errorPresentation(error, t("error_invalidTokenScope"));
         else
             errorCreationToken.value = errorPresentation(error);

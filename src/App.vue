@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
 import { computed, onMounted, ref } from "vue";
-
 import { useI18n } from "vue-i18n";
+
 import { RouterView, useRoute, useRouter } from "vue-router";
 import { WSState } from "@/@types/types.ts";
 import GlobalFooter from "@/components/GlobalFooter.vue";
@@ -10,14 +10,17 @@ import NotificationPermissionModal from "@/components/Modals/NotificationPermiss
 import WarningNoContactModal from "@/components/Modals/WarningNoContactModal.vue";
 import AlertBanner from "@/components/Navbar/AlertBanner.vue";
 import NavbarContainer from "@/components/Navbar/NavbarContainer.vue";
+import ChangelogRecap from "@/components/Profile/ChangelogRecap.vue";
 import GlobalAlert from "@/components/utils/GlobalAlert.vue";
 import GlobalErrorText from "@/components/utils/GlobalErrorText.vue";
 import GlobalLoader from "@/components/utils/GlobalLoader.vue";
 import GlobalRuntimeError from "@/components/utils/GlobalRuntimeError.vue";
 import { useAlertStore } from "@/stores/alertStore";
 import { useLogicStore } from "@/stores/logicStore.ts";
+import { useUserStore } from "@/stores/userStore";
 import { stopWebsocket } from "@/utils/functions/handleWebsocket.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions";
+import { initializationRetry } from "@/utils/initializationRecovery";
 import { providePortalPresence } from "@/utils/portalPresence";
 
 providePortalPresence();
@@ -27,6 +30,7 @@ const router = useRouter();
 const { t } = useI18n();
 const alertStore = useAlertStore();
 const logicStore = useLogicStore();
+const userStore = useUserStore();
 
 const isLoadingPage = ref(true);
 const errorLoadingPage = ref<ErrorPresentation>("");
@@ -55,7 +59,7 @@ const showMOTDAlertBanner = computed(() => {
         logicStore.isMOTDBannerVisible
         && messageOfTheDay
         && messageOfTheDay.message
-        && (!dateRange || (now >= new Date(dateRange.startDate) && now <= new Date(dateRange.endDate)))
+        && (!dateRange || (dateRange.startDate && dateRange.endDate && now >= dateRange.startDate && now <= dateRange.endDate))
     );
 });
 
@@ -117,7 +121,7 @@ function reloadPage() {
 
             <AlertBanner
                 v-if="route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem' && route.name !== 'chat-popout' && showMOTDAlertBanner"
-                :message="logicStore!.medrunnerSettings!.messageOfTheDay!.message"
+                :message="logicStore.medrunnerSettings?.messageOfTheDay?.message ?? ''"
                 :show-button="true"
                 :button-function="
                     () => {
@@ -131,7 +135,12 @@ function reloadPage() {
             </div>
 
             <div v-else-if="errorLoadingPage || logicStore.errorInitializingApp" class="flex w-full grow items-center justify-center">
-                <GlobalErrorText :text="logicStore.errorInitializingApp || errorLoadingPage || t('error_globalLoading')" />
+                <div class="flex flex-col items-center gap-4">
+                    <GlobalErrorText :text="logicStore.errorInitializingApp || errorLoadingPage || t('error_globalLoading')" />
+                    <button v-if="initializationRetry" type="button" class="rounded-lg border px-4 py-2" @click="initializationRetry()">
+                        {{ t('login_retryInitialization') }}
+                    </button>
+                </div>
             </div>
 
             <RouterView
@@ -148,6 +157,11 @@ function reloadPage() {
             <GlobalFooter v-if="!isLoadingPage && route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem' && route.name !== 'chat-popout'" />
         </div>
 
+        <ChangelogRecap
+            v-if="userStore.isAuthenticated && !isLoadingPage && !logicStore.isRouterLoading && !errorLoadingPage && !logicStore.errorInitializingApp
+                && route.name !== 'login' && route.name !== 'loginLink' && route.name !== 'auth' && route.name !== 'redeem'"
+            announcement
+        />
         <NotificationPermissionModal v-if="logicStore.showNotificationPermissionModal" @close="logicStore.showNotificationPermissionModal = false" />
 
         <WarningNoContactModal

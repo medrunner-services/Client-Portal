@@ -27,7 +27,7 @@ function isUserComplete(to: RouteLocationNormalized, requiresWS: boolean = false
     }
 
     if (requiresWS && logicStore.currentWSState !== WSState.HEALTHY) {
-        alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "transport" }, t("error_wsDisconnectedPageAccessError")), false, "warning", 5000);
+        alertStore.newAlert(AlertColors.RED, errorPresentation({ kind: "transport" }, t("error_wsDisconnectedPageAccessError")), false, "warning", 5000);
         return false;
     }
 
@@ -57,7 +57,7 @@ function isUserAuthenticated(to: RouteLocationNormalized, requiresWS: boolean = 
     }
 
     if (requiresWS && logicStore.currentWSState !== WSState.HEALTHY) {
-        alertStore.newAlert(AlertColors.RED, errorPresentation({ failureKind: "transport" }, t("error_wsDisconnectedPageAccessError")), false, "warning", 5000);
+        alertStore.newAlert(AlertColors.RED, errorPresentation({ kind: "transport" }, t("error_wsDisconnectedPageAccessError")), false, "warning", 5000);
         return false;
     }
 

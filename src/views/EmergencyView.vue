@@ -2,7 +2,7 @@
 import type { WebSocketMessage } from "@/@types/types.ts";
 
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { MissionStatus } from "@medrunner/api-client";
+import { MissionStatus } from "@medrunner/api-sdk";
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 
@@ -22,7 +22,7 @@ import { useUserStore } from "@/stores/userStore";
 import { getEmergencyStatusSubtitle, getEmergencyStatusTitle } from "@/utils/functions/getStringsFunctions.ts";
 import { sendBrowserNotification } from "@/utils/functions/notificationFunctions.ts";
 import { errorPresentation } from "@/utils/functions/stringFunctions.ts";
-import { ws } from "@/utils/medrunnerClient";
+import { subscribeEmergency } from "@/utils/medrunnerClient";
 import { subscribeToEmergencyEvents } from "@/utils/websocket/emergencySubscription.ts";
 
 const emergencyStore = useEmergencyStore();
@@ -34,7 +34,7 @@ const alertStore = useAlertStore();
 const loadingEmergency = ref(false);
 const errorLoadingEmergency = ref<ErrorPresentation>("");
 const respondingTeamNumber = ref(0);
-const oldEmergencyStatus = ref<MissionStatus | undefined>(undefined);
+const oldEmergencyStatus = ref<number | undefined>(undefined);
 let unsubscribeEmergencyEvents: (() => void) | undefined;
 
 async function handleEmergencyCreate(message: WebSocketMessage): Promise<void> {
@@ -43,7 +43,7 @@ async function handleEmergencyCreate(message: WebSocketMessage): Promise<void> {
 
         if (newEmergency.clientId === userStore.user.id && !newEmergency.isComplete) {
             emergencyStore.trackedEmergency = newEmergency;
-            oldEmergencyStatus.value = newEmergency.status;
+            oldEmergencyStatus.value = newEmergency.status ?? undefined;
         }
     }
     catch (error) {
@@ -58,13 +58,13 @@ async function handleEmergencyUpdate(message: WebSocketMessage): Promise<void> {
         if (emergencyStore.trackedEmergency && updatedEmergency.id === emergencyStore.trackedEmergency.id) {
             emergencyStore.trackedEmergency = updatedEmergency;
 
-            if (updatedEmergency.respondingTeam.staff.length !== respondingTeamNumber.value && updatedEmergency.respondingTeam.staff.length > 0) {
+            if ((updatedEmergency.respondingTeam?.staff?.length ?? 0) !== respondingTeamNumber.value && (updatedEmergency.respondingTeam?.staff?.length ?? 0) > 0) {
                 emergencyStore.trackedEmergencyTeamDetails = await emergencyStore.fetchEmergencyTeamDetail(updatedEmergency.id);
-                respondingTeamNumber.value = updatedEmergency.respondingTeam.staff.length;
+                respondingTeamNumber.value = (updatedEmergency.respondingTeam?.staff?.length ?? 0);
             }
 
             if (
-                updatedEmergency.status !== MissionStatus.RECEIVED
+                updatedEmergency.status !== MissionStatus.Received
                 && oldEmergencyStatus.value !== updatedEmergency.status
                 && userStore.syncedSettings.emergencyUpdateNotification
             ) {
@@ -79,7 +79,7 @@ async function handleEmergencyUpdate(message: WebSocketMessage): Promise<void> {
                 );
             }
 
-            oldEmergencyStatus.value = updatedEmergency.status;
+            oldEmergencyStatus.value = updatedEmergency.status ?? undefined;
         }
     }
     catch (error) {
@@ -89,7 +89,7 @@ async function handleEmergencyUpdate(message: WebSocketMessage): Promise<void> {
 
 onMounted(async () => {
     errorLoadingEmergency.value = "";
-    unsubscribeEmergencyEvents = subscribeToEmergencyEvents(ws, {
+    unsubscribeEmergencyEvents = subscribeToEmergencyEvents(subscribeEmergency, {
         onCreate: handleEmergencyCreate,
         onUpdate: handleEmergencyUpdate,
     });
@@ -100,7 +100,7 @@ onMounted(async () => {
         try {
             emergencyStore.trackedEmergency = await emergencyStore.fetchEmergency(userStore.user.activeEmergency);
             emergencyStore.trackedEmergencyTeamDetails = await emergencyStore.fetchEmergencyTeamDetail(userStore.user.activeEmergency);
-            respondingTeamNumber.value = emergencyStore.trackedEmergency.respondingTeam.staff.length;
+            respondingTeamNumber.value = (emergencyStore.trackedEmergency.respondingTeam?.staff?.length ?? 0);
         }
         catch (error: any) {
             errorLoadingEmergency.value = errorPresentation(error, t("error_loadingTrackedEmergency"));

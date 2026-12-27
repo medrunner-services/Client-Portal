@@ -20,7 +20,7 @@ let observer: ResizeObserver | undefined;
 
 const names = computed(() => getEmergencyLocationNames(
     props.emergency,
-    logicStore.medrunnerSettings?.locationSettings.locations ?? [],
+    logicStore.medrunnerSettings?.locationSettings?.locations ?? [],
 ));
 const fullLabel = computed(() => names.value.join(" > ") || t("tracking_unknown"));
 const compactLabel = computed(() => names.value.length > 2

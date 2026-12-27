@@ -9,7 +9,7 @@ const userStore = useUserStore();
 const { t } = useI18n();
 
 const successRate = computed(() => {
-    const stats = userStore.user.clientStats.missions;
+    const stats = userStore.missionCounts;
     const success = Number(stats.success);
     const total = success + Number(stats.failed);
     return total > 0 ? Math.round((success / total) * 1000) / 10 : null;
