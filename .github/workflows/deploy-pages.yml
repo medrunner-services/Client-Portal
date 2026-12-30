@@ -110,6 +110,7 @@ jobs:
       public-env-map: >-
         {
           "VITE_API_URL": "API_URL",
+          "VITE_API_AUTH_ENABLED": "API_AUTH_ENABLED",
           "VITE_CALLBACK_URL": "CALLBACK_URL",
           "VITE_DISCORD_CLIENT_ID": "DISCORD_CLIENT_ID",
           "VITE_ENABLE_APM": "ENABLE_APM",

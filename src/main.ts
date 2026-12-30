@@ -12,12 +12,15 @@ import { configureFrontendDiagnostics, installDiagnosticHandling, showBootstrapF
 import { clearSessionExpirations, hasUsableSession } from "@/utils/functions/sessionFunctions.ts";
 import { initializeWithRecovery } from "@/utils/initializationRecovery";
 import { initializeApi } from "@/utils/medrunnerClient";
+import { capturePortalSignIn } from "@/utils/portalSignIn";
 import { installSessionRecovery, recoverSessionFailure } from "@/utils/sessionRecovery";
 import App from "./App.vue";
 import router from "./router";
 
 import "@medrunner/portal-shared-components/styles.css";
 import "./assets/main.css";
+
+capturePortalSignIn();
 
 configureFrontendDiagnostics({
     portal: "client-portal",

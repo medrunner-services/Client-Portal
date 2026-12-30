@@ -5,7 +5,6 @@ on:
   push:
     branches: [main, release/stable, release/rc, 'release/*.x', ci]
   pull_request:
-    branches: [main, release/stable, release/rc, 'release/*.x', ci]
 
 permissions: {}
 
@@ -16,19 +15,12 @@ concurrency:
 jobs:
   validate:
     if: ${{ github.event_name == 'pull_request' }}
-    uses: medrunner-services/ci/.github/workflows/wf-test-node.yml@v1
+    uses: medrunner-services/ci/.github/workflows/wf-test-portal-pr.yml@580166c79bedf5099067397945ffa7d687de396e # Portal PR previews
     permissions:
       contents: read
       packages: read
     with:
-      node-version: 26.x
-      package-manager: pnpm
-      private-packages: false
-      lint-script: check
-      build-script: ${{ github.base_ref == 'release/stable' && 'build' || 'build:staging' }}
-      run-prettier: false
-      # Pinning PRs target main; validate the production build as well as staging.
-      additional-check-script: ${{ github.base_ref != 'release/stable' && 'build' || '' }}
+      pages-project: medrunner-portal-client
 
   release:
     if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref_name == 'release/stable') }}

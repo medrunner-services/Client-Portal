@@ -1,0 +1,21 @@
+name: Publish portal preview
+
+on:
+  workflow_run:
+    workflows: [Portal CI and delivery]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  preview:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    uses: medrunner-services/ci/.github/workflows/wf-deploy-portal-pr.yml@528b7cc0cca42217b2358fea02e7719275c21a24 # Portal PR previews
+    permissions:
+      actions: write
+      deployments: write
+      pull-requests: write
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    with:
+      pages-project: medrunner-portal-client

@@ -20,7 +20,7 @@ const route = useRoute();
         <p class="mt-2 text-gray-500">
             {{ t("login_welcomeBackHelperLink") }}<a target="_blank" class="ml-1 underline" href="https://medrunner.space">medrunner.space</a>.
         </p>
-        <GlobalButton class="mt-8 w-full" size="full" @click="redirectToDiscordLogin(encodeURIComponent(route.query.redirect as string) ?? '')">
+        <GlobalButton class="mt-8 w-full" size="full" @click="redirectToDiscordLogin(route.query.redirect)">
             {{ t("login_logInButton") }}
         </GlobalButton>
         <GlobalButton

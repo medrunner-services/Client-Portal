@@ -27,7 +27,7 @@ const route = useRoute();
                 {{ t("login_welcomeRegisterLoginReminder")
                 }}<span
                     class="ml-1 cursor-pointer underline"
-                    @click="redirectToDiscordLogin(encodeURIComponent(route.query.redirect as string) ?? '')"
+                    @click="redirectToDiscordLogin(route.query.redirect)"
                 >{{ t("login_welcomeRegisterLoginReminderLink") }}</span>
             </p>
         </div>
