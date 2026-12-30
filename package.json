@@ -27,8 +27,9 @@
     },
     "dependencies": {
         "@elastic/apm-rum-vue": "2.1.14",
+        "@heroicons/vue": "2.2.0",
         "@intlify/unplugin-vue-i18n": "11.2.9",
-        "@medrunner/api-sdk": "3.0.0-dev.13",
+        "@medrunner/api-sdk": "3.1.0-dev.1",
         "@medrunner/portal-shared-components": "workspace:*",
         "@microsoft/signalr": "10.0.0",
         "@tailwindcss/vite": "4.3.0",
