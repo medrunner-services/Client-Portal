@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { ArrowPathIcon } from "@heroicons/vue/24/outline";
+import { computed } from "vue";
+
 export interface Props {
     width?: string;
     height?: string;
@@ -14,6 +17,9 @@ const props = withDefaults(defineProps<Props>(), {
     textSize: "text-base",
     spacing: "mb-4",
 });
+
+const sizeClass = computed(() => [props.width, props.height, props.spacing]);
+const iconColor = computed(() => props.color.replaceAll("fill-", "stroke-"));
 </script>
 
 <template>
@@ -22,15 +28,12 @@ const props = withDefaults(defineProps<Props>(), {
             <svg
                 aria-hidden="true"
                 class="
-                    animate-spin text-gray-200
+                    text-gray-200
+                    motion-safe:animate-spin
+                    motion-reduce:hidden
                     dark:text-gray-600
                 "
-                :class="`
-                    ${props.width}
-                    ${props.height}
-                    ${props.color}
-                    ${props.spacing}
-                `"
+                :class="[sizeClass, props.color]"
                 viewBox="0 0 100 101"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
@@ -44,6 +47,14 @@ const props = withDefaults(defineProps<Props>(), {
                     fill="currentFill"
                 />
             </svg>
+            <ArrowPathIcon
+                aria-hidden="true"
+                class="
+                    hidden
+                    motion-reduce:block
+                "
+                :class="[sizeClass, iconColor]"
+            />
         </div>
     </div>
 </template>
