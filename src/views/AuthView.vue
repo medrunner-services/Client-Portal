@@ -8,6 +8,7 @@ import { authDiagnosticState, authResponseFailure, authTokenGrant } from "@/util
 import { requireReadySession } from "@/utils/initializationOutcome";
 import { initializeApp } from "@/utils/initializeApp";
 import { initializeApi } from "@/utils/medrunnerClient";
+import { portalSessionGrant, redeemPortalSignIn, takePortalSignIn } from "@/utils/portalSignIn";
 import { rejectSession } from "@/utils/sessionLifecycle";
 import { enablePassiveRecovery } from "@/utils/sessionRecovery";
 
@@ -23,7 +24,12 @@ async function loginFailure(code: string, error: unknown) {
 }
 
 onMounted(async () => {
-    if (!route.query.code) {
+    const portalCallback = takePortalSignIn();
+    if (portalCallback && (!portalCallback.handoff || !portalCallback.verifier)) {
+        await loginFailure(portalCallback.error === "accountUnknown" ? "accountUnknown" : "generic", { kind: "frontend" });
+        return;
+    }
+    if (!portalCallback && !route.query.code) {
         if (route.query.error)
             await loginFailure(`discord_${route.query.error as string}`, { kind: "frontend" });
         else
@@ -36,10 +42,12 @@ onMounted(async () => {
     }
     const registration = route.path === "/auth/register";
     try {
-        const response = await fetch(
-            `${import.meta.env.VITE_API_URL}/auth/${registration ? "register" : "signin"}?code=${route.query.code as string}&redirectUri=${import.meta.env.VITE_CALLBACK_URL}${route.path}`,
-            { credentials: "include" },
-        );
+        const response = portalCallback?.handoff && portalCallback.verifier
+            ? await redeemPortalSignIn(portalCallback.handoff, portalCallback.verifier)
+            : await fetch(
+                    `${import.meta.env.VITE_API_URL}/auth/${registration ? "register" : "signin"}?code=${route.query.code as string}&redirectUri=${import.meta.env.VITE_CALLBACK_URL}${route.path}`,
+                    { credentials: "include" },
+                );
         if (!response.ok) {
             const code = registration
                 ? response.status === 409 ? "accountKnown" : response.status === 503 ? "registrationDisabled" : "generic"
@@ -47,7 +55,8 @@ onMounted(async () => {
             await loginFailure(code, await authResponseFailure(response));
             return;
         }
-        const grant = await authTokenGrant(response, registration ? "Auth_Register" : "Auth_Auth");
+        const portalGrant = portalCallback ? await portalSessionGrant(response) : undefined;
+        const grant = portalGrant ?? await authTokenGrant(response, registration ? "Auth_Register" : "Auth_Auth");
         if (!grant.accessTokenExpiration)
             throw new TypeError("Missing access expiration");
         localStorage.setItem(LocalStorageItems.ACCESS_TOKEN_EXPIRATION, grant.accessTokenExpiration.toISOString());
@@ -58,7 +67,9 @@ onMounted(async () => {
         initializeApi();
         const outcome = await initializeApp(true);
         requireReadySession(outcome);
-        if (route.query.state && route.query.state !== "undefined")
+        if (portalGrant)
+            await router.replace(portalGrant.returnPath);
+        else if (route.query.state && route.query.state !== "undefined")
             await router.push(decodeURIComponent(route.query.state as string));
         else
             await router.push(registration ? "/emergency" : "/");
