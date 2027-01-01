@@ -1,5 +1,4 @@
-import { apm } from "@elastic/apm-rum";
-import { ApmVuePlugin } from "@elastic/apm-rum-vue";
+import { installPortalTelemetry } from "@medrunner/portal-shared-components/telemetry";
 import { createPinia } from "pinia";
 import { createApp } from "vue";
 import { LocalStorageItems } from "@/@types/types.ts";
@@ -25,15 +24,8 @@ capturePortalSignIn();
 configureFrontendDiagnostics({
     portal: "client-portal",
     version: __APP_VERSION__,
-    canReport: () => {
-        const user = useUserStore();
-        return import.meta.env.VITE_ENABLE_APM === "true" && user.isAuthenticated && user.syncedSettings.globalAnalytics && apm.isActive();
-    },
-    report: (record) => {
-        apm.captureError(new Error(`Frontend ${record.classification} failure`), {
-            labels: { frontend_diagnostic_id: record.id, portal: record.portal, portal_version: record.version, classification: record.classification, occurred_at: record.timestamp },
-        });
-    },
+    applicationUrl: import.meta.url,
+    development: import.meta.env.DEV,
 });
 
 function bootstrapFailure(error: unknown) {
@@ -50,7 +42,6 @@ function bootstrapFailure(error: unknown) {
 const app = createApp(App);
 installDiagnosticHandling(app, () => i18n.global.t("error_generic"), bootstrapFailure, recoverSessionFailure);
 const loader = document.getElementById("loader");
-const appVersion = __APP_VERSION__;
 
 await (async () => {
     let apiInitialized = false;
@@ -71,28 +62,25 @@ await (async () => {
     }
 
     app.use(createPinia());
+    installPortalTelemetry({
+        portal: "client-portal",
+        version: __APP_VERSION__,
+        applicationUrl: import.meta.url,
+        development: import.meta.env.DEV,
+        token: import.meta.env.VITE_POSTHOG_TOKEN,
+        apiHost: import.meta.env.VITE_POSTHOG_HOST,
+        session: () => {
+            const user = useUserStore();
+            return { authenticated: user.isAuthenticated, consent: user.syncedSettings.globalAnalytics, userId: user.user.id };
+        },
+    });
     installSessionRecovery(router);
 
     await initializeWithRecovery(apiInitialized);
 
-    const userStore = useUserStore();
-    const isApmEnabled = import.meta.env.VITE_ENABLE_APM === "true" && userStore.isAuthenticated && userStore.syncedSettings.globalAnalytics;
-
     app.use(router);
     app.use(i18n);
     installDiscordReferences(app);
-    app.use(ApmVuePlugin, {
-        router,
-        captureErrors: false,
-        config: {
-            serviceName: "client-portal",
-            serverUrl: import.meta.env.VITE_APM_SERVER_URL,
-            serverUrlPrefix: "/",
-            serviceVersion: appVersion,
-            active: isApmEnabled,
-            disableInstrumentations: ["error"],
-        },
-    });
 
     app.mount("#app");
 

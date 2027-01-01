@@ -14,7 +14,6 @@ import { initializeWebsocket, subscribeEmergency, subscribeHubState, ws } from "
 import { isCurrentSession, rejectSession, sessionGeneration } from "@/utils/sessionLifecycle";
 import { enablePassiveRecovery } from "@/utils/sessionRecovery";
 import {
-    initializeAnalytics,
     initializeMedrunnerSettings,
     initializeSettingDarkMode,
     initializeSettingDebugLogger,
@@ -60,14 +59,14 @@ async function initializePortal(apiConnected: boolean): Promise<void> {
     if (apiConnected) {
         try {
             userStore.user = await userStore.fetchUser();
-            userStore.isAuthenticated = true;
-
             if (userStore.user.clientPortalPreferencesBlob) {
                 userStore.syncedSettings = {
                     ...userStore.syncedSettings,
                     ...JSON.parse(userStore.user.clientPortalPreferencesBlob),
                 };
             }
+            // Apply persisted consent before observers can start telemetry.
+            userStore.isAuthenticated = true;
         }
         catch (error) {
             throw error;
@@ -100,10 +99,6 @@ async function initializePortal(apiConnected: boolean): Promise<void> {
                 initializeSettingNotifications();
             }
             catch { /* Optional permission UI. */ }
-            try {
-                initializeAnalytics();
-            }
-            catch { /* Optional analytics. */ }
         }
         catch (error: any) {
             throw error;

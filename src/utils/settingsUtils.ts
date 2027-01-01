@@ -1,7 +1,5 @@
-import { apm } from "@elastic/apm-rum";
 import { LocalStorageItems } from "@/@types/types.ts";
 
-import { i18n } from "@/i18n";
 import { useLogicStore } from "@/stores/logicStore";
 import { useUserStore } from "@/stores/userStore";
 import { requireBody } from "@/utils/functions/apiResponseFunctions.ts";
@@ -80,24 +78,6 @@ export function initializeSettingLanguage(availableLocales: string[]): string {
     }
     else {
         return "en-US";
-    }
-}
-
-export function initializeAnalytics() {
-    const userStore = useUserStore();
-    const { locale } = i18n.global;
-
-    if (userStore.isAuthenticated && userStore.syncedSettings.globalAnalytics) {
-        apm.setUserContext({ id: userStore.user.id ?? undefined });
-        apm.setCustomContext({
-            discordId: userStore.user.discordId,
-            rsiHandle: userStore.user.rsiHandle ?? "",
-            selectedLanguage: locale.value,
-            debugModeEnabled: localStorage.getItem(LocalStorageItems.IS_DEBUG_LOGGER_ENABLED) === "true",
-            darkModeEnabled: localStorage.getItem(LocalStorageItems.DARK_MODE) === "true",
-            discordWebLinks: localStorage.getItem(LocalStorageItems.IS_DISCORD_OPEN_WEB) === "true",
-            historyTablePageSize: localStorage.getItem(LocalStorageItems.SELECTED_PAGE_SIZE) ?? "10",
-        });
     }
 }
 
