@@ -26,7 +26,6 @@
         "pnpm:devPreinstall": "git submodule update --init --recursive"
     },
     "dependencies": {
-        "@elastic/apm-rum-vue": "2.1.14",
         "@heroicons/vue": "2.2.0",
         "@intlify/unplugin-vue-i18n": "11.2.9",
         "@medrunner/api-sdk": "3.1.0-dev.1",

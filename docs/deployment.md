@@ -43,7 +43,7 @@ It validates the existing Pages project name before building; incompatible histo
 
 ## GitHub configuration
 
-Build versions include SemVer metadata identifying the source, such as `2.9.3+2.g28d7e96` or `2.10.0-dev.1+0.ged32d63`. CI exports the final `APP_VERSION` and uses the same value for the UI, APM, and deployment notification. Local Vite builds resolve the nearest release tag and commit, exclude prereleases in production mode, and append `.dirty` for tracked uncommitted changes. Without Git, local builds fall back to package.json. No manifest or lockfile is changed by local version resolution.
+Build versions include SemVer metadata identifying the source, such as `2.9.3+2.g28d7e96` or `2.10.0-dev.1+0.ged32d63`. CI exports the final `APP_VERSION` and uses the same value for the UI, PostHog diagnostics, and deployment notification. Local Vite builds resolve the nearest release tag and commit, exclude prereleases in production mode, and append `.dirty` for tracked uncommitted changes. Without Git, local builds fall back to package.json. No manifest or lockfile is changed by local version resolution.
 
 Create `deploy-cf-production`, `deploy-cf-staging`, and `release` in this repository. Use **unsuffixed names**, with differing values stored in the corresponding deployment environment. Identical values may be repository/organization variables. Environments do not inherit from each other.
 
@@ -53,13 +53,15 @@ Create `deploy-cf-production`, `deploy-cf-staging`, and `release` in this reposi
 | `CALLBACK_URL` | Target portal origin without the auth path: `https://portal.medrunner.space` or `https://portal.medrunner.dev`. |
 | `DISCORD_CLIENT_ID` | Public Discord OAuth application ID. |
 | `DISCORD_SERVER_ID` | Discord server ID. |
-| `ENABLE_APM` | Staging only; optional `true`/`false`; empty disables monitoring. |
-| `APM_SERVER_URL` | Staging only; required when APM is enabled. |
-| `POSTHOG_TOKEN` | Optional public browser ingestion key, never an administration token. |
+| `POSTHOG_TOKEN` | Public browser ingestion key for this portal's existing PostHog project; never an administration token. |
+| `POSTHOG_INGESTION_HOST` | `https://eu.i.posthog.com` for the MEDRUNNER EU projects. |
+| `POSTHOG_PROJECT_ID` | Numeric PostHog project ID used for this portal's source-map upload. |
+| `POSTHOG_HOST` | `https://eu.posthog.com`, the source-map API host. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID; a shared repository variable is sufficient. |
 
 | Environment secret | Purpose |
 | --- | --- |
+| `POSTHOG_API_KEY` | Private service-account key with error-tracking write permission; exported only for the source-map build. Never a browser variable. |
 | `CLOUDFLARE_API_TOKEN` | Account-scoped Cloudflare Pages Edit token. The existing repository secret can be shared; environment secrets may override it. |
 | `AUTOMATION_DEPLOY` | Optional target API notification credential, configured in each deployment environment. During migration, the caller falls back to the matching existing `AUTOMATION_DEPLOY_PROD` or `AUTOMATION_DEPLOY_DEV` repository secret. |
 

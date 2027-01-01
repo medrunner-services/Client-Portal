@@ -91,7 +91,7 @@ jobs:
 
   deploy:
     needs: prepare
-    uses: medrunner-services/ci/.github/workflows/wf-deploy-cloudflare-pages.yml@v1
+    uses: medrunner-services/ci/.github/workflows/wf-deploy-cloudflare-pages.yml@c4e06b283b02667f59341610a2a9d6fbc591a726 # Private PostHog source-map upload
     permissions:
       contents: read
       packages: read
@@ -107,15 +107,15 @@ jobs:
       include-commit-metadata: true
       package-manager: ${{ needs.prepare.outputs.package_manager }}
       private-packages: false
+      posthog-sourcemaps: true
       public-env-map: >-
         {
           "VITE_API_URL": "API_URL",
           "VITE_API_AUTH_ENABLED": "API_AUTH_ENABLED",
           "VITE_CALLBACK_URL": "CALLBACK_URL",
           "VITE_DISCORD_CLIENT_ID": "DISCORD_CLIENT_ID",
-          "VITE_ENABLE_APM": "ENABLE_APM",
-          "VITE_APM_SERVER_URL": "APM_SERVER_URL",
-          "VITE_POSTHOG_TOKEN": "POSTHOG_TOKEN"
+          "VITE_POSTHOG_TOKEN": "POSTHOG_TOKEN",
+          "VITE_POSTHOG_HOST": "POSTHOG_INGESTION_HOST"
         }
       required-public-env: '["VITE_API_URL","VITE_CALLBACK_URL","VITE_DISCORD_CLIENT_ID"]'
 
