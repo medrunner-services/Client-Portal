@@ -4,10 +4,15 @@ import WhatsNew from "@medrunner/portal-shared-components/whats-new";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import catalog from "@/content/whats-new.json";
+import { useUserStore } from "@/stores/userStore";
 
 defineProps<{ announcement?: boolean }>();
 
 const { locale, t } = useI18n();
+const userStore = useUserStore();
+const storageKey = computed(() => userStore.user.id
+    ? `medrunner.client.whatsNew.dismissed:${userStore.user.id}`
+    : undefined);
 const buildVersion = __APP_VERSION__;
 const releases = catalog as WhatsNewCatalog;
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
@@ -29,8 +34,9 @@ const labels = computed(() => ({
 
 <template>
     <WhatsNew
+        v-if="storageKey" :key="storageKey"
         class="whats-new-theme" :catalog="releases" :labels="labels" :locale="locale" :asset-url="assetUrl" :build-version="buildVersion"
-        storage-key="medrunner.client.whatsNew.dismissed" :announcement="announcement"
+        :storage-key="storageKey" :announcement="announcement"
     />
 </template>
 
