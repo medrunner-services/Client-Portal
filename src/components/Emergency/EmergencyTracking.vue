@@ -306,7 +306,7 @@ const showSuccessRate = computed(() => {
         <CancelEmergencyModal
             v-if="displayCancelEmergencyModal"
             @close="displayCancelEmergencyModal = false"
-            @emergency-canceled="emergencyStore.resetTrackedEmergency()"
+            @emergency-canceled="emergencyStore.restoreConversation()"
         />
     </div>
 </template>

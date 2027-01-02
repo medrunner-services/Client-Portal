@@ -22,10 +22,9 @@ onMounted(async () => {
         isLoadingEmergency.value = true;
         errorLoadingEmergency.value = "";
 
-        if (userStore.user.activeEmergency) {
-            emergencyStore.trackedEmergency = await emergencyStore.fetchEmergency(userStore.user.activeEmergency);
-            emergencyStore.trackedEmergencyMessages = (await emergencyStore.fetchChatHistory(userStore.user.activeEmergency)).data;
-        }
+        await emergencyStore.restoreConversation(userStore.user.activeEmergency);
+        if (emergencyStore.trackedEmergency?.id)
+            emergencyStore.trackedEmergencyMessages = (await emergencyStore.fetchChatHistory(emergencyStore.trackedEmergency.id)).data;
     }
     catch (error: any) {
         errorLoadingEmergency.value = errorPresentation(error, t("error_loadingTrackedEmergency"));

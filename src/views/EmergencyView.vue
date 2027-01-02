@@ -42,7 +42,7 @@ async function handleEmergencyCreate(message: WebSocketMessage): Promise<void> {
         const newEmergency = await emergencyStore.refreshEmergencyForEvent(message.id);
 
         if (newEmergency.clientId === userStore.user.id && !newEmergency.isComplete) {
-            emergencyStore.trackedEmergency = newEmergency;
+            emergencyStore.trackConversation(newEmergency);
             oldEmergencyStatus.value = newEmergency.status ?? undefined;
         }
     }
@@ -56,7 +56,7 @@ async function handleEmergencyUpdate(message: WebSocketMessage): Promise<void> {
         const updatedEmergency = await emergencyStore.refreshEmergencyForEvent(message.id);
 
         if (emergencyStore.trackedEmergency && updatedEmergency.id === emergencyStore.trackedEmergency.id) {
-            emergencyStore.trackedEmergency = updatedEmergency;
+            emergencyStore.trackConversation(updatedEmergency);
 
             if ((updatedEmergency.respondingTeam?.staff?.length ?? 0) !== respondingTeamNumber.value && (updatedEmergency.respondingTeam?.staff?.length ?? 0) > 0) {
                 emergencyStore.trackedEmergencyTeamDetails = await emergencyStore.fetchEmergencyTeamDetail(updatedEmergency.id);
@@ -94,21 +94,30 @@ onMounted(async () => {
         onUpdate: handleEmergencyUpdate,
     });
 
-    if (userStore.user.activeEmergency) {
-        loadingEmergency.value = true;
-
-        try {
-            emergencyStore.trackedEmergency = await emergencyStore.fetchEmergency(userStore.user.activeEmergency);
-            emergencyStore.trackedEmergencyTeamDetails = await emergencyStore.fetchEmergencyTeamDetail(userStore.user.activeEmergency);
-            respondingTeamNumber.value = (emergencyStore.trackedEmergency.respondingTeam?.staff?.length ?? 0);
+    loadingEmergency.value = true;
+    try {
+        await emergencyStore.restoreConversation(userStore.user.activeEmergency);
+        if (emergencyStore.trackedEmergency?.id) {
+            emergencyStore.trackedEmergencyTeamDetails = await emergencyStore.fetchEmergencyTeamDetail(emergencyStore.trackedEmergency.id);
+            respondingTeamNumber.value = emergencyStore.trackedEmergency.respondingTeam?.staff?.length ?? 0;
         }
-        catch (error: any) {
-            errorLoadingEmergency.value = errorPresentation(error, t("error_loadingTrackedEmergency"));
-        }
-
+    }
+    catch (error) {
+        errorLoadingEmergency.value = errorPresentation(error, t("error_loadingTrackedEmergency"));
+    }
+    finally {
         loadingEmergency.value = false;
     }
 });
+
+async function selectConversation(id: string) {
+    try {
+        emergencyStore.trackConversation(await emergencyStore.fetchEmergency(id));
+    }
+    catch (error) {
+        alertStore.newAlert(AlertColors.RED, errorPresentation(error, t("error_loadingTrackedEmergency")));
+    }
+}
 
 onBeforeUnmount(() => {
     unsubscribeEmergencyEvents?.();
@@ -143,9 +152,10 @@ onBeforeUnmount(() => {
                     class="mt-10"
                 />
                 <EmergencyCompletion
-                    v-else-if="emergencyStore.trackedEmergency.isComplete"
-                    @rated-emergency="emergencyStore.resetTrackedEmergency()"
+                    v-else-if="!emergencyStore.completionDismissed"
+                    @rated-emergency="emergencyStore.completionDismissed = true"
                 />
+                <EmergencyReportForm v-else />
             </div>
 
             <EmergencyReportForm v-else />
@@ -153,6 +163,26 @@ onBeforeUnmount(() => {
 
         <div class="xl:w-1/2">
             <div v-if="emergencyStore.trackedEmergency && !userStore.isBlocked">
+                <select
+                    v-if="emergencyStore.followUpConversations.length > 0"
+                    :value="emergencyStore.trackedEmergency?.id"
+                    :aria-label="t('tracking_chatTitle')"
+                    class="
+                        mb-4 w-full rounded-lg border border-gray-300 p-2
+                        dark:border-gray-600 dark:bg-gray-800
+                    "
+                    @change="selectConversation(($event.target as HTMLSelectElement).value)"
+                >
+                    <option v-if="userStore.user.activeEmergency" :value="userStore.user.activeEmergency">
+                        {{ t("home_OngoingEmergency") }}
+                    </option>
+                    <option v-if="emergencyStore.trackedEmergency?.isComplete && !emergencyStore.followUpConversations.some(alert => alert.id === emergencyStore.trackedEmergency?.id)" :value="emergencyStore.trackedEmergency?.id">
+                        {{ emergencyStore.trackedEmergency?.missionName }}
+                    </option>
+                    <option v-for="alert in emergencyStore.followUpConversations" :key="alert.id ?? undefined" :value="alert.id ?? undefined">
+                        {{ alert.missionName || alert.id }}
+                    </option>
+                </select>
                 <EmergencyChatBox />
             </div>
 
