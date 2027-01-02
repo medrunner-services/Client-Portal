@@ -29,6 +29,7 @@ export interface Props {
     isTranscript?: boolean;
     canPin?: boolean;
     readOnly?: boolean;
+    mutationsDisabled?: boolean;
     isDeletePending?: (id: string) => boolean;
 }
 const props = withDefaults(defineProps<Props>(), { isTranscript: false, isPopupWindow: false, readOnly: false });
@@ -59,7 +60,7 @@ const accountId = computed(() => userStore.user.id ?? "");
 const { conversation, labels, eventRows, typingLabel } = usePortalConversation(() => ({
     id: conversationId.value,
     accountId: accountId.value,
-    active: active.value && !props.isTranscript,
+    active: active.value && !props.isTranscript && !props.readOnly,
     transcript: props.isTranscript,
     accessKey: props.user?.id,
 }), (error) => {
@@ -142,11 +143,11 @@ function actions(message: ChatMessageRow): ChatAction[] {
     if (props.readOnly || accessDenied.value)
         return [];
     const result = [{ id: "reply", label: t("chat_reply") }];
-    if (message.senderId === accountId.value) {
+    if (!props.mutationsDisabled && message.senderId === accountId.value) {
         result.push({ id: "edit", label: t("tracking_editingMessage") });
         result.push({ id: "delete", label: t("chat_delete") });
     }
-    if (props.canPin)
+    if (!props.mutationsDisabled && props.canPin)
         result.push({ id: "pin", label: t(message.pinned ? "chat_unpin" : "chat_pin") });
     return result.map(action => ({ ...action, pending: conversation.pending.value.has(message.id) || !!props.isDeletePending?.(message.id) }));
 }

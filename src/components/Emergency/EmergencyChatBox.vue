@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { HttpModels } from "@medrunner/api-sdk";
 import type { ErrorPresentation } from "@/utils/errorDiagnostics";
-import { Class } from "@medrunner/api-sdk";
-import { ChatTypingIndicator, mentionsUser, useChatOutbox } from "@medrunner/portal-shared-components";
+import { InformationCircleIcon as InformationCircleSolidIcon, PaperAirplaneIcon as PaperAirplaneSolidIcon } from "@heroicons/vue/24/solid";
+import { ChatWindowState, Class } from "@medrunner/api-sdk";
+import { ChatTypingIndicator, mentionsUser, useChatAvailability, useChatOutbox } from "@medrunner/portal-shared-components";
 
 import { HubConnectionState } from "@microsoft/signalr";
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
@@ -35,6 +36,21 @@ const router = useRouter();
 const alertStore = useAlertStore();
 const logicStore = useLogicStore();
 
+const { canCompose, refresh: refreshChatWindow } = useChatAvailability(() => ({
+    accountId: userStore.user.id,
+    id: emergencyStore.trackedEmergency?.id,
+    window: emergencyStore.trackedEmergency?.chatWindow,
+    open: emergencyStore.trackedEmergency?.chatWindow?.state === ChatWindowState.Active || emergencyStore.trackedEmergency?.chatWindow?.state === ChatWindowState.FollowUp,
+}), async () => {
+    const accountId = userStore.user.id;
+    const id = emergencyStore.trackedEmergency?.id;
+    if (!id)
+        return;
+    const alert = await emergencyStore.fetchEmergency(id);
+    if (userStore.user.id === accountId && emergencyStore.trackedEmergency?.id === id)
+        emergencyStore.trackConversation(alert);
+});
+
 const inputMessage = ref("");
 const chatMessagesRef = ref<InstanceType<typeof ChatMessagesContainer>>();
 const typingLabel = ref("");
@@ -64,6 +80,7 @@ const outbox = useChatOutbox<HttpModels.ChatMessage, HttpModels.ChatMessage>({
             emergencyStore.trackedEmergencyMessages.push(message);
     },
     failure: (error) => {
+        void refreshChatWindow();
         const presentation = errorPresentation(error, t("error_sendingMessage"));
         return typeof presentation === "string" ? presentation : presentation.message;
     },
@@ -192,6 +209,7 @@ onMounted(() => {
     subscriptionDisposers.push(subscribeHubState(async ({ state }) => {
         if (state !== HubConnectionState.Connected)
             return;
+        await refreshChatWindow();
         await loadCurrentMessages();
     }, error => alertStore.newAlert(AlertColors.RED, errorPresentation(error, t("error_globalLoading")), false, "warning", 5000)));
 });
@@ -208,7 +226,7 @@ const isInvalidChatInput = computed(() => {
 async function sendMessage() {
     const message = inputMessage.value;
     const emergencyId = emergencyStore.trackedEmergency?.id;
-    if (sending.value || !message.trim() || message.length > 4000 || !emergencyId || emergencyStore.trackedEmergency?.isComplete)
+    if (sending.value || !message.trim() || message.length > 4000 || !emergencyId || !canCompose.value)
         return;
     const currentScope = outboxScope();
     const editing = editingMessageId.value;
@@ -246,7 +264,7 @@ async function sendMessage() {
     }
 }
 async function retryMessage(id: string) {
-    if (sending.value || emergencyStore.trackedEmergency?.isComplete)
+    if (sending.value || !canCompose.value)
         return;
     const currentScope = outboxScope();
     sending.value = true;
@@ -277,6 +295,8 @@ async function handleDeleteMessage(id: string) {
 }
 
 async function handleEditMessage(id: string, content: string) {
+    if (emergencyStore.trackedEmergency?.isComplete)
+        return;
     replyingTo.value = undefined;
     chatMessagesRef.value?.stop();
     inputMessage.value = content;
@@ -298,7 +318,7 @@ function escapeEditingMessage() {
 }
 
 async function editLastMessage(event?: KeyboardEvent) {
-    if (inputMessage.value)
+    if (inputMessage.value || emergencyStore.trackedEmergency?.isComplete)
         return;
     event?.preventDefault();
     const lastMessage = emergencyStore.trackedEmergencyMessages
@@ -333,8 +353,16 @@ watch(() => emergencyStore.trackedEmergency?.id, () => {
 });
 
 watch(() => userStore.user.id, escapeEditingMessage);
+watch(canCompose, (open) => {
+    if (!open) {
+        typingLabel.value = "";
+        chatMessagesRef.value?.stop();
+    }
+});
 
 async function replyMessage(id: string, author: string) {
+    if (!canCompose.value)
+        return;
     editingMessageId.value = undefined;
     replyingTo.value = { id, author };
     await nextTick();
@@ -512,7 +540,8 @@ async function replyMessage(id: string, author: string) {
                             :composer-error="errorSendingMessage"
                             :validation-error="isInvalidChatInput ? t('error_chatMessageTooLong') : ''"
                             :emergency-id="emergencyStore.trackedEmergency?.id"
-                            :read-only="!!emergencyStore.trackedEmergency?.isComplete"
+                            :read-only="!canCompose"
+                            :mutations-disabled="!!emergencyStore.trackedEmergency?.isComplete"
                             :messages="emergencyStore.trackedEmergencyMessages"
                             :emergency-members="emergencyStore.trackedEmergency.respondingTeam?.allMembers ?? []"
                             :user="userStore.user"
@@ -530,10 +559,20 @@ async function replyMessage(id: string, author: string) {
                             @edit-message="(id, content) => handleEditMessage(id, content)"
                             @delete-message="(id) => handleDeleteMessage(id)"
                         />
-                        <ChatTypingIndicator :label="typingLabel" />
+                        <ChatTypingIndicator v-if="canCompose" :label="typingLabel" />
                     </div>
 
+                    <div v-if="!canCompose" class="mr-chat-closed" role="status">
+                        <InformationCircleSolidIcon class="size-5" aria-hidden="true" />
+                        <div>
+                            <p>{{ t("chat_closed") }}</p>
+                            <p v-if="inputMessage" class="mt-2 whitespace-pre-wrap select-text">
+                                <strong>{{ t("chat_sendFailed") }}</strong> {{ inputMessage }}
+                            </p>
+                        </div>
+                    </div>
                     <div
+                        v-else
                         class="mr-chat-composer" :class="{ 'mr-chat-composer-editing': editingMessageId, 'mr-chat-composer-invalid': isInvalidChatInput }"
                     >
                         <div v-if="editingMessageId" class="mr-chat-compose-context">
@@ -553,7 +592,7 @@ async function replyMessage(id: string, author: string) {
                             <GlobalTextAreaInput
                                 ref="messageInputRef"
                                 v-model="inputMessage"
-                                :disabled="sending || !!emergencyStore.trackedEmergency?.isComplete"
+                                :disabled="sending || !canCompose"
                                 :required="true"
                                 class="min-w-0 flex-1"
                                 :input-label="t('tracking_placeholderMessageInput')"
@@ -570,21 +609,11 @@ async function replyMessage(id: string, author: string) {
                             />
                             <button
                                 type="submit"
-                                :disabled="isInvalidChatInput || sending || !inputMessage.trim() || !!emergencyStore.trackedEmergency?.isComplete"
+                                :disabled="isInvalidChatInput || sending || !inputMessage.trim() || !canCompose"
                                 class="mr-chat-compose-action mr-chat-compose-send"
                                 :aria-label="t('tracking_sendMessage')"
                             >
-                                <svg
-                                    class="size-5 rotate-90"
-                                    aria-hidden="true"
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    fill="currentColor"
-                                    viewBox="0 0 18 20"
-                                >
-                                    <path
-                                        d="m17.914 18.594-8-18a1 1 0 0 0-1.828 0l-8 18a1 1 0 0 0 1.157 1.376L8 18.281V9a1 1 0 0 1 2 0v9.281l6.758 1.689a1 1 0 0 0 1.156-1.376Z"
-                                    />
-                                </svg>
+                                <PaperAirplaneSolidIcon class="size-5" aria-hidden="true" />
                             </button>
                         </form>
                     </div>
