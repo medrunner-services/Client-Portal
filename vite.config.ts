@@ -29,6 +29,7 @@ export default defineConfig(({ mode }) => {
         ],
         define: {
             __APP_VERSION__: JSON.stringify(version),
+            __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
         },
         resolve: {
             alias: {

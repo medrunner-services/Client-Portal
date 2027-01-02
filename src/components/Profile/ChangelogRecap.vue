@@ -14,6 +14,7 @@ const storageKey = computed(() => userStore.user.id
     ? `medrunner.client.whatsNew.dismissed:${userStore.user.id}`
     : undefined);
 const buildVersion = __APP_VERSION__;
+const buildDate = __APP_BUILD_DATE__;
 const releases = catalog as WhatsNewCatalog;
 const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 const labels = computed(() => ({
@@ -35,7 +36,7 @@ const labels = computed(() => ({
 <template>
     <WhatsNew
         v-if="storageKey" :key="storageKey"
-        class="whats-new-theme" :catalog="releases" :labels="labels" :locale="locale" :asset-url="assetUrl" :build-version="buildVersion"
+        class="whats-new-theme" :catalog="releases" :labels="labels" :locale="locale" :asset-url="assetUrl" :build-version="buildVersion" :build-date="buildDate"
         :storage-key="storageKey" :announcement="announcement"
     />
 </template>

@@ -1,15 +1,105 @@
 {
-    "current": "v2.12.0-to-v2.13.0-dev.12",
+    "current": "v2.13.0-to-current",
     "releases": [
+        {
+            "id": "v2.13.0-to-current",
+            "from": "v2.13.0",
+            "to": "current",
+            "reviewedTo": "v2.13.0-dev.21",
+            "dates": {
+                "v2.13.0": "2026-12-27"
+            },
+            "introduction": "Read longer chat messages with clear paragraph breaks and keep known Discord names visible while chat loads. Dismissed updates are remembered for your account on this device.",
+            "groups": [
+                {
+                    "kind": "change",
+                    "heading": "Changes",
+                    "changes": [
+                        {
+                            "id": "whats-new-per-account",
+                            "title": "Remember dismissed updates for your account on this device",
+                            "summary": [
+                                "After you dismiss a **What’s new** announcement, it stays dismissed for your account on this device across browser sessions. Another account has its own dismissal state, and a new release range can announce itself again. You can reopen updates from **Profile** at any time."
+                            ],
+                            "images": [],
+                            "diagrams": [
+                                {
+                                    "version": "v2.13.0-dev.21",
+                                    "asset": "whats-new/v2.13.0-to-current/diagrams/whats-new-per-account-v2.13.0-dev.21.svg",
+                                    "width": 269.09375,
+                                    "height": 302
+                                },
+                                {
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.13.0-to-current/diagrams/whats-new-per-account-v2.13.0.svg",
+                                    "width": 269.09375,
+                                    "height": 287
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "kind": "fix",
+                    "heading": "Fixes",
+                    "changes": [
+                        {
+                            "id": "chat-paragraph-spacing",
+                            "title": "Keep paragraph breaks in emergency chat",
+                            "summary": [
+                                "Blank lines remain visible between paragraphs in emergency chat, making longer messages easier to read. Writing, replying, and sending messages works as before."
+                            ],
+                            "images": [],
+                            "diagrams": [
+                                {
+                                    "version": "v2.13.0-dev.21",
+                                    "asset": "whats-new/v2.13.0-to-current/diagrams/chat-paragraph-spacing-v2.13.0-dev.21.svg",
+                                    "width": 246,
+                                    "height": 326
+                                },
+                                {
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.13.0-to-current/diagrams/chat-paragraph-spacing-v2.13.0.svg",
+                                    "width": 246.71763610839844,
+                                    "height": 311
+                                }
+                            ]
+                        },
+                        {
+                            "id": "discord-reference-readability",
+                            "title": "Read Discord names and roles while chat loads",
+                            "summary": [
+                                "Known Discord names stay visible while the chat’s rich references finish preparing. Role references also keep readable contrast in light and dark themes. Opening references and using their existing actions works as before."
+                            ],
+                            "images": [],
+                            "diagrams": [
+                                {
+                                    "version": "v2.13.0-dev.21",
+                                    "asset": "whats-new/v2.13.0-to-current/diagrams/discord-reference-readability-v2.13.0-dev.21.svg",
+                                    "width": 276,
+                                    "height": 350
+                                },
+                                {
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.13.0-to-current/diagrams/discord-reference-readability-v2.13.0.svg",
+                                    "width": 276,
+                                    "height": 335
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
         {
             "id": "v2.12.0-to-v2.13.0-dev.12",
             "from": "v2.12.0",
-            "to": "v2.13.0-dev.12",
+            "to": "v2.13.0",
             "dates": {
                 "v2.12.0": "2026-12-17",
-                "v2.13.0-dev.12": "2026-12-23"
+                "v2.13.0": "2026-12-27"
             },
-            "introduction": "See how emergency tracking, chat, history filters, and sign-in work in this update. Select a change for a quick comparison.",
+            "introduction": "See how emergency tracking, chat, history filters, sign-in, and illustrated release notes work in this update. Select a change for a quick comparison.",
             "groups": [
                 {
                     "kind": "feature",
@@ -23,7 +113,7 @@
                             ],
                             "images": [
                                 {
-                                    "version": "v2.13.0-dev.12",
+                                    "version": "v2.13.0",
                                     "alt": "Client emergency tracking with the assessment message in the Triage state.",
                                     "width": 1008,
                                     "height": 500,
@@ -32,8 +122,8 @@
                             ],
                             "diagrams": [
                                 {
-                                    "version": "v2.13.0-dev.12",
-                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-triage-v2.13.0-dev.12.svg",
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-triage-v2.13.0.svg",
                                     "width": 497.29248046875,
                                     "height": 423
                                 },
@@ -54,8 +144,8 @@
                             "images": [],
                             "diagrams": [
                                 {
-                                    "version": "v2.13.0-dev.12",
-                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-chat-v2.13.0-dev.12.svg",
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-chat-v2.13.0.svg",
                                     "width": 784.5614013671875,
                                     "height": 327.6000061035156
                                 },
@@ -64,6 +154,28 @@
                                     "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/emergency-chat-v2.12.0.svg",
                                     "width": 246.71763610839844,
                                     "height": 287
+                                }
+                            ]
+                        },
+                        {
+                            "id": "whats-new",
+                            "title": "Browse illustrated updates from your Profile",
+                            "summary": [
+                                "Open **What’s new** from **Profile** to browse the latest changes. Select an item to see details and comparisons, or use **Older** and **Newer** to browse earlier updates. A new range also appears after sign-in; you can reopen it from Profile after dismissing it."
+                            ],
+                            "images": [],
+                            "diagrams": [
+                                {
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/whats-new-v2.13.0.svg",
+                                    "width": 246,
+                                    "height": 391
+                                },
+                                {
+                                    "version": "v2.12.0",
+                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/whats-new-v2.12.0.svg",
+                                    "width": 246,
+                                    "height": 198
                                 }
                             ]
                         }
@@ -82,8 +194,8 @@
                             "images": [],
                             "diagrams": [
                                 {
-                                    "version": "v2.13.0-dev.12",
-                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/history-filter-choices-v2.13.0-dev.12.svg",
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/history-filter-choices-v2.13.0.svg",
                                     "width": 246,
                                     "height": 399
                                 },
@@ -110,8 +222,8 @@
                             "images": [],
                             "diagrams": [
                                 {
-                                    "version": "v2.13.0-dev.12",
-                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/session-recovery-v2.13.0-dev.12.svg",
+                                    "version": "v2.13.0",
+                                    "asset": "whats-new/v2.12.0-to-v2.13.0-dev.12/diagrams/session-recovery-v2.13.0.svg",
                                     "width": 393.2411804199219,
                                     "height": 399
                                 },
@@ -193,7 +305,7 @@
                                 {
                                     "version": "v2.12.0",
                                     "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/history-report-feedback-v2.12.0.svg",
-                                    "width": 293.0833435058594,
+                                    "width": 262.5,
                                     "height": 399
                                 },
                                 {
@@ -251,13 +363,13 @@
                                 {
                                     "version": "v2.12.0",
                                     "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/success-rate-v2.12.0.svg",
-                                    "width": 269.01080322265625,
+                                    "width": 262.904052734375,
                                     "height": 271
                                 },
                                 {
                                     "version": "v2.11.0",
                                     "asset": "whats-new/v2.11.0-to-v2.12.0/diagrams/success-rate-v2.11.0.svg",
-                                    "width": 272.5208435058594,
+                                    "width": 246.1875,
                                     "height": 288.6000061035156
                                 }
                             ]
@@ -338,7 +450,7 @@
                                 {
                                     "version": "v2.11.0",
                                     "asset": "whats-new/v2.10.1-to-v2.11.0/diagrams/chat-keep-on-top-v2.11.0.svg",
-                                    "width": 547.1668701171875,
+                                    "width": 546.3465576171875,
                                     "height": 287
                                 },
                                 {

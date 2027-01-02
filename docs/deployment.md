@@ -135,3 +135,12 @@ Local checks do not release or deploy. Validate the workflow with actionlint.
 
 The automatic deployment removal must land on both `main` and `release/stable`, because push workflows execute from the pushed branch.
 The stable backport removes only delivery jobs and updates this guide; it preserves the npm production application and validation settings.
+
+
+### What's new build metadata
+
+Vite captures `__APP_BUILD_DATE__` once per build as a UTC `YYYY-MM-DD` value. Profile passes
+it with `__APP_VERSION__` to the shared What's new component. An active `to: "current"`
+header displays the actual build version/date; its reviewed source is kept separately for
+evidence. Archived versions and publication dates, baseline dates, and evidence badges stay
+fixed. A rebuild date is not a recorded publication date.
