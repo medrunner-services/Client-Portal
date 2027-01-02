@@ -51,4 +51,9 @@ const labels = computed(() => ({
         --mr-wn-accent: theme("colors.primary-50");
     }
 }
+
+.whats-new-theme :deep(.mr-wn-item),
+.whats-new-theme :deep(.mr-wn-back) {
+    color: var(--mr-wn-text);
+}
 </style>
