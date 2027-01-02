@@ -12,3 +12,4 @@ allowBuilds:
   core-js: false # Optional upstream funding notice; no runtime build needed.
 minimumReleaseAgeExclude:
   - '@medrunner/api-sdk@3.0.0-dev.6 || 3.0.0-dev.10 || 3.0.0-dev.12 || 3.0.0-dev.13 || 3.1.0-dev.1'
+  - '@medrunner/api-sdk@3.1.0-dev.4'
